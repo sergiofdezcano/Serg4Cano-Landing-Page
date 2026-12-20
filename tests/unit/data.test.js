@@ -15,6 +15,7 @@ const files = {
   'videos.json': s.videosSchema,
   'tweet-cache.json': s.tweetCacheSchema,
   'steam-offers.json': s.steamOffersSchema,
+  'clips.json': s.clipsSchema,
 };
 
 describe('data files', () => {

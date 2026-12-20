@@ -4,7 +4,7 @@
 import { spawn, execFileSync, execFile } from 'node:child_process';
 
 const port = 4323;
-const url = `http://localhost:${port}/Serg4Cano-Landing-Page/`;
+const url = `http://localhost:${port}/`;
 const out = process.env.FACTORY_EVIDENCE_DIR ?? '.impeccable/review';
 
 const server = spawn(`npx astro preview --port ${port} --ignore-lock`, {

@@ -1,10 +1,10 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 
-// GitHub Pages serves the site under /<repo>/. With a custom domain later,
-// set SITE to that domain and BASE to '/'.
+// Served from the custom domain serg4cano.com (GitHub Pages + Cloudflare).
+// Override SITE/BASE to build for another host.
 export default defineConfig({
-  site: process.env.SITE ?? 'https://sergiofdezcano.github.io',
-  base: process.env.BASE ?? '/Serg4Cano-Landing-Page',
+  site: process.env.SITE ?? 'https://serg4cano.com',
+  base: process.env.BASE ?? '/',
   trailingSlash: 'ignore',
 });

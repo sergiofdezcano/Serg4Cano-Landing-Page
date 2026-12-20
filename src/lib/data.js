@@ -7,7 +7,9 @@ import tweetsRaw from '../data/tweets.json';
 import videosRaw from '../data/videos.json';
 import tweetCacheRaw from '../data/tweet-cache.json';
 import steamOffersRaw from '../data/steam-offers.json';
+import clipsRaw from '../data/clips.json';
 import {
+  clipsSchema,
   profileSchema,
   setupSchema,
   recommendationsSchema,
@@ -35,6 +37,7 @@ export const recommendations = parse('recommendations.json', recommendationsSche
 export const deals = parse('deals.json', dealsSchema, dealsRaw);
 parse('tweets.json', tweetsSchema, tweetsRaw);
 export const videos = parse('videos.json', videosSchema, videosRaw);
+export const clips = parse('clips.json', clipsSchema, clipsRaw);
 export const tweets = latestTweets(parse('tweet-cache.json', tweetCacheSchema, tweetCacheRaw));
 
 // Expired deals are dropped at build time, so a stale cached copy never shows them.

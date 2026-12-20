@@ -1,0 +1,50 @@
+#sobre-mi p{font-size:clamp(21px,2.1vw,44px);line-height:1.32;max-width:48ch;letter-spacing:-.037em}
+#sobre-mi p+p{margin-top:1em}
+#sobre-mi .link{min-height:44px;font-weight:720;text-decoration-color:var(--blue)}
+#setup dd,#setup dd::first-letter,#setup .detalle strong,#setup .detalle strong::first-letter{text-transform:none}
+#setup .vistas{display:flex;gap:4px;background:var(--ink);border-radius:40px;width:fit-content;padding:5px;margin:2em auto 1em;color:white}
+.vistas button{border-radius:40px;padding:.4em 1.2em;font-size:clamp(16px,1.28vw,28px);font-weight:650}
+.vistas [aria-pressed=true]{color:var(--ink);background:white}
+.visor{margin:auto;max-width:1100px;position:relative;perspective:1600px;isolation:isolate}
+.visor[data-view=pc]{max-width:900px}
+.visor [hidden]{display:none}
+.plano{position:relative;background:var(--ink);transform-origin:center;line-height:0}
+.plano picture,.plano img{display:block;width:100%;height:auto}
+.plano img{transition:none}
+.plano img[data-layer=puesto]{aspect-ratio:1672/941}
+.plano img[data-layer=pc]{aspect-ratio:1330/1182;background:var(--ink)}
+.visor[data-view=puesto] .plano{padding-block:max(0px,100px - 28.14%)}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){.plano{transition:transform .28s ease-out;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}}
+.trazos{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:white;stroke-width:1.6;filter:drop-shadow(0 1px 1px black)}
+.punto{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;font-weight:750;font-size:14px;line-height:1;color:white}
+.punto span,.claves span{display:grid;place-items:center;background:var(--ink);width:26px;height:26px;box-shadow:0 0 0 1.5px white,0 0 0 3px var(--blue);border-radius:50%}
+.punto:is(:hover,:focus-visible,[aria-expanded=true]),.claves button{text-decoration:none}
+.punto:is(:hover,:focus-visible,[aria-expanded=true]) span,.claves button:is(:hover,:focus-visible,[aria-pressed=true]) span{background:var(--blue);color:var(--ink)}
+.punto.trasero span{outline:2px dashed white;outline-offset:3px;box-shadow:none}
+.punto:focus-visible{outline-offset:0}
+.claves{display:none}
+.detalle{position:absolute;z-index:3;left:clamp(0%,calc(var(--left) - var(--w)/2),100% - var(--w));width:var(--w);--w:min(100%,324px);top:calc(var(--top) + 26px);background:white;color:var(--ink);box-shadow:0 5px 35px #04060c55;padding:18px 48px 8px 18px;font-size:16px;line-height:1.25;border-radius:12px}
+.detalle.arriba{top:auto;bottom:calc(100% - var(--top) + 26px)}
+.detalle button{position:absolute;right:4px;top:4px;font-size:26px}
+.detalle small{display:block;font-weight:600;margin-bottom:5px;color:#04060cad}
+.detalle strong{display:block;font-size:20px;letter-spacing:-.04em}
+.detalle a{font-weight:700;text-decoration:underline;text-underline-offset:4px;margin-top:3px}
+.visor figcaption{font-size:15px;text-align:center;margin:14px 0 4px;color:#04060cbb}
+.inventory dl>div{scroll-margin-block:155px;border-radius:3px}
+.inventory dl>div:target,.inventory dl>div.destino{background:#0083ff1c;outline:3px solid var(--blue);outline-offset:6px}
+.inventory dd a{display:flex;justify-content:start;text-decoration:underline;font-size:17px}
+.inventory .extras dl{grid-template-columns:2fr 1fr 1fr 1fr}
+.inventory .extras{grid-column:1/-1}
+.inventory .desk{grid-column:1/-1}
+.volver-puesto{font-size:16px;margin-top:30px;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:850px){
+ .visor{z-index:3}.visor figcaption{font-size:14px;text-align:left}
+ .claves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;margin:12px 0}
+ .claves button{display:flex;gap:6px;text-align:left;justify-content:start;line-height:1.15;font-size:clamp(14px,3.8vw,17px);font-weight:580}
+ .claves span{flex:none;background:var(--ink);color:white;box-shadow:none;width:23px;height:23px;font-size:13px;font-weight:750}
+ .punto span{width:23px;height:23px;box-shadow:0 0 0 2px white,0 0 0 3px var(--blue)}
+ .inventory .extras dl{grid-template-columns:1fr}
+ .inventory dl>div{scroll-margin-block:105px}
+ .detalle{font-size:15px;padding:12px 44px 4px 14px}.detalle strong{font-size:17px}
+}
+@media(min-width:595px) and (max-width:850px){.claves{grid-template-columns:repeat(3,1fr)}}
