@@ -15,7 +15,8 @@ const dayList = days.map((d: number) => dayNames[d]);
 const daysText = dayList.length > 1 ? `${dayList.slice(0, -1).join(', ')} y ${dayList.at(-1)}` : dayList[0];
 const scheduleText = `${daysText[0].toUpperCase()}${daysText.slice(1)} a las ${time}`;
 const scheduleDays = Object.fromEntries(days.map((d: number) => [d, dayNames[d]]));
-const startHour = Number(time.slice(0, 2));
+const startMinutes = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+const { durationMinutes } = profile.schedule;
 
 const title = 'Serg4Cano · Directos, vídeos y setup';
 const description = `Directos los ${daysText} a las ${time} (hora de Madrid), el último vídeo, los mejores clips y Mi Setup de Serg4Cano.`;
@@ -172,7 +173,7 @@ h1{font-weight:875;white-space:nowrap;text-wrap:nowrap}h1 b{color:white;font-wei
 </section>
 <section id="horario" aria-label="Horario de directos">
 <div class="row"><h2 class="time"><span id="next">Directos</span> <time>{time}</time> <small>Madrid</small></h2><a class="ts-button" id="twitch" href={twitchUrl}><img src={asset('img/redes/twitch.svg')} alt=""><span>Ver en Twitch</span></a></div>
-<div class="row other"><p>{scheduleText} <span id="zone">(Madrid)</span></p><a class="link" href={asset('directos.ics')}>Añadir al calendario</a>
+<div class="row other"><p>{scheduleText} <span id="zone">(Madrid)</span></p><a class="link" href={asset('directos.ics')} download="serg4cano-directos.ics">Añadir al calendario</a>
 <div class="simulcast"><span>También en directo en</span>
 {simulcast.map((s) => <a aria-label={`Directo en ${s.name}`} href={s.url}><img src={asset(`img/redes/${s.id}.svg`)} alt=""></a>)}
 </div></div>
@@ -247,23 +248,31 @@ h1{font-weight:875;white-space:nowrap;text-wrap:nowrap}h1 b{color:white;font-wei
 </div><a class="volver-puesto" href="#explorar">Volver al visor</a></section>
 <section id="contacto"><h2>Colaboraciones</h2><a class="mail" href={`mailto:${profile.email}`}>{profile.email}</a></section>
 </main><footer class="row"><a href="#inicio">Volver arriba</a></footer>
-<script is:inline define:vars={{ scheduleDays, startHour }}>
+<script is:inline define:vars={{ scheduleDays, startMinutes, durationMinutes }}>
 const $=s=>document.querySelector(s);
 $('footer').prepend($('.networks').cloneNode(true));
-const madrid=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',hourCycle:'h23'});
+const madrid=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hourCycle:'h23'});
+// El estado "En directo" sustituye el texto de .time; se guarda para restaurarlo al acabar el bloque.
+const timeHTML=$('.time').innerHTML;
 function schedule(now=new Date()){
- const {year,month,day,hour}=Object.fromEntries(madrid.formatToParts(now).map(p=>[p.type,Number(p.value)]));
+ const {year,month,day,hour,minute}=Object.fromEntries(madrid.formatToParts(now).map(p=>[p.type,Number(p.value)]));
  // Mediodía UTC permite consultar el desfase de la fecha del directo tras el cambio del domingo.
  const date=new Date(Date.UTC(year,month-1,day,12));
  const days=scheduleDays;
- let n=Number(hour>=startHour);
- while(!days[(date.getUTCDay()+n)%7])n++;
+ const today=date.getUTCDay(), minutes=hour*60+minute;
+ // En horario de directo: día de directo, de la hora de inicio a inicio + duración (hora de Madrid),
+ // incluido el tramo pasada la medianoche si el bloque del día anterior la cruza.
+ const live=(days[today]&&minutes>=startMinutes&&minutes<startMinutes+durationMinutes)
+  ||(days[(today+6)%7]&&minutes+1440<startMinutes+durationMinutes);
+ let n=Number(minutes>=startMinutes);
+ while(!days[(today+n)%7])n++;
  date.setUTCDate(date.getUTCDate()+n);
  const zone=d=>madrid.formatToParts(d).find(p=>p.type==='hour').value==='14'?'CEST':'CET';
  $('#zone').textContent=zone(new Date(Date.UTC(year,month-1,day,12)));
- if(new URLSearchParams(location.search).get('live')==='1'){
+ if(live||new URLSearchParams(location.search).get('live')==='1'){
   $('.time').textContent='En directo';$('#twitch span').textContent='Ver en Twitch';return;
  }
+ if(!$('#next'))$('.time').innerHTML=timeHTML;
  $('.time small').textContent=$('#zone').textContent=zone(date);
  $('#next').textContent=n===0?'Hoy':n===1?'Mañana':'El '+days[date.getUTCDay()];
 }

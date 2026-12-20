@@ -61,20 +61,56 @@ test('redes y directos simultáneos salen de profile.json', async ({ page }) => 
 
 test('el horario muestra el próximo directo o el estado en directo con ?live=1', async ({ page }) => {
   await page.goto('./');
-  await expect(page.locator('#next')).toHaveText(/^(Hoy|Mañana|El (lunes|miércoles|viernes))$/);
-  await expect(page.locator('.time small')).toHaveText(/^CES?T$/);
+  await expect(page.locator('.time')).toHaveText(/^((Hoy|Mañana|El (lunes|miércoles|viernes)) 20:00 CES?T|En directo)$/);
   await page.goto('./?live=1');
   await expect(page.locator('.time')).toHaveText('En directo');
 });
 
+// Reloj fijado: el estado depende de la hora de Madrid, no de la del navegador ni la del servidor.
+// 2026-11-09 es lunes (CET, UTC+1); 2026-03-29 es el cambio a CEST, así que el lunes 30 es UTC+2.
+for (const [label, instant, expected] of [
+  ['lunes 19:59 CET: hoy', '2026-11-09T18:59:00Z', 'Hoy 20:00 CET'],
+  ['lunes 20:01 CET: en directo', '2026-11-09T19:01:00Z', 'En directo'],
+  ['lunes 22:59 CET: sigue en directo', '2026-11-09T21:59:00Z', 'En directo'],
+  ['lunes 23:01 CET: el miércoles', '2026-11-09T22:01:00Z', 'El miércoles 20:00 CET'],
+  ['martes 20:01 CET: mañana', '2026-11-10T19:01:00Z', 'Mañana 20:00 CET'],
+  ['lunes tras el cambio de hora, 19:30 CEST: hoy', '2026-03-30T17:30:00Z', 'Hoy 20:00 CEST'],
+  ['lunes tras el cambio de hora, 20:01 CEST: en directo', '2026-03-30T18:01:00Z', 'En directo'],
+  ['lunes tras el cambio de hora, 23:01 CEST: el miércoles', '2026-03-30T21:01:00Z', 'El miércoles 20:00 CEST'],
+]) {
+  test(`horario con reloj fijado: ${label}`, async ({ browser }) => {
+    // A visitor outside Spain must see the same state
+    const context = await browser.newContext({ timezoneId: 'America/Mexico_City' });
+    const page = await context.newPage();
+    await page.clock.setFixedTime(new Date(instant));
+    await page.goto('./');
+    await expect(page.locator('.time')).toHaveText(expected);
+    await expect(page.locator('#twitch')).toHaveText('Ver en Twitch');
+    await context.close();
+  });
+}
+
+test('el estado en directo vuelve al próximo directo cuando acaba el bloque', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-09T21:58:00Z') }); // lunes 22:58 Madrid
+  await page.goto('./');
+  await expect(page.locator('.time')).toHaveText('En directo');
+  await page.clock.runFor(3 * 60 * 1000); // 23:01, the page re-checks every minute
+  await expect(page.locator('.time')).toHaveText('El miércoles 20:00 CET');
+  await expect(page.locator('#next')).toHaveText('El miércoles');
+});
+
 test('el último vídeo y los clips salen de los datos', async ({ page }) => {
-  const [latest] = readData('videos.json').videos;
+  // Same fallback as index.astro when the feed comes back empty
+  const fallback = { id: 'R9jcThj1hZU', url: 'https://www.youtube.com/watch?v=R9jcThj1hZU' };
+  const latest = readData('videos.json').videos[0] ?? fallback;
   const clips = readData('clips.json');
   await page.goto('./');
-  if (latest) {
-    await expect(page.locator('#video .screen')).toHaveAttribute('href', latest.url);
-    await expect(page.locator('#video .screen img')).toHaveAttribute('src', new RegExp(`/vi/${latest.id}/`));
-  }
+  await expect(page.locator('#video .screen')).toHaveAttribute('href', latest.url);
+  await expect(page.locator('#video .feature a')).toHaveAttribute('href', latest.url);
+  await expect(page.locator('#video .screen img')).toHaveAttribute(
+    'src',
+    `https://i.ytimg.com/vi/${latest.id}/maxresdefault.jpg`,
+  );
   // Trailing hashtags from the feed title are stripped (cleanTitle)
   await expect(page.locator('#video h2')).not.toHaveText(/#[\p{L}\p{N}_]+\s*$/u);
   const reel = page.locator('#clips .reel a');
@@ -146,6 +182,7 @@ test('/directos.ics responde con el calendario semanal', async ({ page, request 
   await page.goto('./');
   const link = page.getByRole('link', { name: 'Añadir al calendario' });
   await expect(link).toHaveAttribute('href', '/directos.ics');
+  await expect(link).toHaveAttribute('download', 'serg4cano-directos.ics');
   const res = await request.get(await link.getAttribute('href'));
   expect(res.status()).toBe(200);
   expect(res.headers()['content-type'] ?? '').toMatch(/text\/calendar/);
