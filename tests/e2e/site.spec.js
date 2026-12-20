@@ -2,158 +2,169 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 
-const sections = ['#top', '#videos', '#shorts', '#directos', '#recomendaciones', '#descuentos', '#contacto'];
+const readData = (name) => JSON.parse(readFileSync(new URL(`../../src/data/${name}`, import.meta.url), 'utf8'));
+const sections = ['#inicio', '#horario', '#video', '#clips', '#sobre-mi', '#setup', '#contacto', 'footer'];
 
-test('renders every main section', async ({ page }) => {
+// Lazy images and the deferred visor scripts only run once their section is on screen.
+async function visitWholePage(page) {
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += innerHeight) {
+      scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    scrollTo(0, 0);
+  });
+}
+
+test('se ven todas las secciones de la v3', async ({ page }) => {
   await page.goto('./');
-  await expect(page).toHaveTitle(/Serg4Cano/);
-  for (const id of sections) await expect(page.locator(id)).toBeVisible();
-  await expect(page.locator('#videos .queue li')).not.toHaveCount(0);
-  await expect(page.locator('#shorts .short')).not.toHaveCount(0);
+  await expect(page).toHaveTitle('Serg4Cano · Directos, vídeos y setup');
+  for (const id of sections) await expect(page.locator(id).first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Serg4Cano');
+  await expect(page.locator('#setup .visor .punto')).not.toHaveCount(0);
+  await expect(page.locator('#setup .inventory article')).toHaveCount(7);
+  // The footer gets a copy of the social links
+  await expect(page.locator('footer .networks a')).toHaveCount(6);
 });
 
-test('nav only links to sections that exist', async ({ page }) => {
+test('los metadatos ya no hablan de Battlefield 6', async ({ page }) => {
   await page.goto('./');
-  for (const href of await page.locator('.nav__links a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
-    await expect(page.locator(href)).toHaveCount(1);
+  const description = await page.locator('meta[name="description"]').getAttribute('content');
+  expect(description).not.toMatch(/Battlefield/i);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', 'https://serg4cano.com/');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /img\/og\.jpg$/);
+});
+
+test('redes y directos simultáneos salen de profile.json', async ({ page }) => {
+  const profile = readData('profile.json');
+  const url = (id) => profile.socials.find((s) => s.id === id).url;
+  await page.goto('./');
+  const links = page.locator('.mast .networks a');
+  const expected = [
+    ['Twitch', url('twitch')],
+    ['YouTube', url('youtube')],
+    ['Kick', url('kick')],
+    ['TikTok', url('tiktok')],
+    ['Discord', url('discord')],
+    ['X (Twitter)', url('x')],
+  ];
+  await expect(links).toHaveCount(expected.length);
+  for (const [i, [name, href]] of expected.entries()) {
+    await expect(links.nth(i)).toHaveAccessibleName(name);
+    await expect(links.nth(i)).toHaveAttribute('href', href);
   }
+  await expect(page.locator('#twitch')).toHaveAttribute('href', url('twitch'));
+  await expect(page.locator('#horario .other p')).toContainText('Lunes, miércoles y viernes a las 20:00');
+  await expect(page.locator('.simulcast a')).toHaveCount(3);
+  await expect(page.locator('.simulcast a').first()).toHaveAttribute('href', `${url('youtube')}/live`);
 });
 
-test('descuentos muestra ofertas de Steam', async ({ page }) => {
+test('el horario muestra el próximo directo o el estado en directo con ?live=1', async ({ page }) => {
   await page.goto('./');
-  await expect(page.locator('.nav__links a[href="#descuentos"]')).toHaveText('Descuentos');
-  const section = page.locator('#descuentos');
-  await expect(section.getByRole('heading', { level: 2 })).toHaveText(/Descuentos y ofertas/);
-  await expect(section.getByRole('heading', { level: 3, name: 'Ofertas en Steam' })).toBeVisible();
-  const cards = section.locator('.offer');
-  const count = await cards.count();
-  expect(count).toBeGreaterThanOrEqual(1);
-  expect(count).toBeLessThanOrEqual(6);
-  for (const card of await cards.all()) {
-    const link = card.locator('a');
-    await expect(link).toHaveAttribute('href', /^https:\/\/store\.steampowered\.com\/app\/\d+\/$/);
-    await expect(link).toHaveAttribute('rel', 'noopener');
-    await expect(card).toContainText(/-\d+%/);
-    await expect(card.locator('img')).toHaveAttribute('alt', /\S/);
-    await expect(card.locator('s')).toContainText('€');
-  }
-  await expect(section).toContainText(/Actualizado el .+\. Precios de Steam España; pueden cambiar\./);
+  await expect(page.locator('.time')).toHaveText(/^((Hoy|Mañana|El (lunes|miércoles|viernes)) 20:00 CES?T|En directo)$/);
+  await page.goto('./?live=1');
+  await expect(page.locator('.time')).toHaveText('En directo');
 });
 
-test('hero links to the six social profiles', async ({ page }) => {
-  const profile = JSON.parse(readFileSync(new URL('../../src/data/profile.json', import.meta.url), 'utf8'));
-  const expected = ['youtube', 'kick', 'twitch', 'instagram', 'x', 'discord'].map((id) =>
-    profile.socials.find((s) => s.id === id),
+// Reloj fijado: el estado depende de la hora de Madrid, no de la del navegador ni la del servidor.
+// 2026-11-09 es lunes (CET, UTC+1); 2026-03-29 es el cambio a CEST, así que el lunes 30 es UTC+2.
+for (const [label, instant, expected] of [
+  ['lunes 19:59 CET: hoy', '2026-11-09T18:59:00Z', 'Hoy 20:00 CET'],
+  ['lunes 20:01 CET: en directo', '2026-11-09T19:01:00Z', 'En directo'],
+  ['lunes 22:59 CET: sigue en directo', '2026-11-09T21:59:00Z', 'En directo'],
+  ['lunes 23:01 CET: el miércoles', '2026-11-09T22:01:00Z', 'El miércoles 20:00 CET'],
+  ['martes 20:01 CET: mañana', '2026-11-10T19:01:00Z', 'Mañana 20:00 CET'],
+  ['lunes tras el cambio de hora, 19:30 CEST: hoy', '2026-03-30T17:30:00Z', 'Hoy 20:00 CEST'],
+  ['lunes tras el cambio de hora, 20:01 CEST: en directo', '2026-03-30T18:01:00Z', 'En directo'],
+  ['lunes tras el cambio de hora, 23:01 CEST: el miércoles', '2026-03-30T21:01:00Z', 'El miércoles 20:00 CEST'],
+]) {
+  test(`horario con reloj fijado: ${label}`, async ({ browser }) => {
+    // A visitor outside Spain must see the same state
+    const context = await browser.newContext({ timezoneId: 'America/Mexico_City' });
+    const page = await context.newPage();
+    await page.clock.setFixedTime(new Date(instant));
+    await page.goto('./');
+    await expect(page.locator('.time')).toHaveText(expected);
+    await expect(page.locator('#twitch')).toHaveText('Ver en Twitch');
+    await context.close();
+  });
+}
+
+test('el estado en directo vuelve al próximo directo cuando acaba el bloque', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-09T21:58:00Z') }); // lunes 22:58 Madrid
+  await page.goto('./');
+  await expect(page.locator('.time')).toHaveText('En directo');
+  await page.clock.runFor(3 * 60 * 1000); // 23:01, the page re-checks every minute
+  await expect(page.locator('.time')).toHaveText('El miércoles 20:00 CET');
+  await expect(page.locator('#next')).toHaveText('El miércoles');
+});
+
+test('el último vídeo y los clips salen de los datos', async ({ page }) => {
+  // Same fallback as index.astro when the feed comes back empty
+  const fallback = { id: 'R9jcThj1hZU', url: 'https://www.youtube.com/watch?v=R9jcThj1hZU' };
+  const latest = readData('videos.json').videos[0] ?? fallback;
+  const clips = readData('clips.json');
+  await page.goto('./');
+  await expect(page.locator('#video .screen')).toHaveAttribute('href', latest.url);
+  await expect(page.locator('#video .feature a')).toHaveAttribute('href', latest.url);
+  await expect(page.locator('#video .screen img')).toHaveAttribute(
+    'src',
+    `https://i.ytimg.com/vi/${latest.id}/maxresdefault.jpg`,
   );
-  await page.goto('./');
-  const links = page.locator('#top ul.hero__socials > li > a');
-  await expect(links).toHaveCount(6);
-  for (const [i, s] of expected.entries()) {
-    await expect(links.nth(i)).toHaveAttribute('href', s.url);
-    await expect(links.nth(i)).toHaveAccessibleName(`${s.label}: ${s.handle}`);
+  // Trailing hashtags from the feed title are stripped (cleanTitle)
+  await expect(page.locator('#video h2')).not.toHaveText(/#[\p{L}\p{N}_]+\s*$/u);
+  const reel = page.locator('#clips .reel a');
+  await expect(reel).toHaveCount(clips.length);
+  for (const [i, clip] of clips.entries()) {
+    await expect(reel.nth(i)).toHaveAttribute('href', clip.url);
+    await expect(reel.nth(i)).toHaveText(clip.title);
   }
-  await expect(page.locator('#top a[href*="tiktok.com"]')).toHaveCount(0);
 });
 
-test('countdown shows a time or live state', async ({ page }) => {
+for (const width of [320, 390]) {
+  test(`sin scroll horizontal a ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('./');
+    await visitWholePage(page);
+    await expect(page.locator('#setup .visor .punto')).not.toHaveCount(0);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
+
+for (const [label, viewport] of [
+  ['escritorio', { width: 1280, height: 900 }],
+  ['móvil', { width: 390, height: 844 }],
+]) {
+  test(`el visor abre una burbuja y «Ver ficha» lleva a la ficha (${label})`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('./');
+    const pin = page.locator('#punto-central');
+    await pin.scrollIntoViewIfNeeded();
+    await pin.click();
+    const bubble = page.locator('#detalle-setup');
+    await expect(bubble).toBeVisible();
+    await expect(pin).toHaveAttribute('aria-expanded', 'true');
+    await expect(bubble.locator('strong')).toHaveText(/KTC H27T6/);
+    await bubble.getByRole('link', { name: 'Ver ficha' }).click();
+    await expect(page).toHaveURL(/#item-principal$/);
+    await expect(bubble).toBeHidden();
+    const item = page.locator('#item-principal');
+    await expect(item).toBeVisible();
+    await expect(item).toHaveClass(/destino/);
+    await expect(item).toBeFocused();
+  });
+}
+
+test('la vista «Dentro del PC» carga la imagen y sus marcadores', async ({ page }) => {
   await page.goto('./');
-  await expect(page.locator('.strip__state')).toHaveText(/Próximo directo en|En horario de directo/);
+  await page.locator('.vistas button[data-view="pc"]').click();
+  await expect(page.locator('.visor')).toHaveAttribute('data-view', 'pc');
+  await expect(page.locator('img[data-layer="pc"]')).toBeVisible();
+  await expect(page.locator('#punto-cpu')).toBeVisible();
 });
 
-test('play button swaps in the YouTube player', async ({ page }) => {
-  await page.goto('./');
-  await page.locator('.player__play').click();
-  await expect(page.locator('.player iframe')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\//);
-});
-
-test('a video from the list plays on the stage without leaving the page', async ({ page }) => {
-  await page.goto('./');
-  const second = page.locator('#videos .queue a').nth(1);
-  const id = await second.getAttribute('data-id');
-  const title = await second.getAttribute('data-title');
-  await second.click();
-  await expect(page).toHaveURL(/\/Serg4Cano-Landing-Page\/?$/);
-  await expect(page.locator('#videos .player iframe')).toHaveAttribute('src', new RegExp(`/embed/${id}\\?`));
-  await expect(second).toHaveAttribute('aria-current', 'true');
-  await expect(page.locator('[data-stage-link]')).toHaveText(title);
-});
-
-test('shorts arrows reflect where the rail is', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('./');
-  await expect(page.locator('.rail-btn[data-dir="-1"]')).toBeDisabled();
-  await expect(page.locator('.rail-btn[data-dir="1"]')).toBeEnabled();
-});
-
-test('the stream schedule downloads as a weekly calendar', async ({ page, request }) => {
-  await page.goto('./');
-  const href = await page.locator('#directos a[download]').getAttribute('href');
-  const res = await request.get(href);
-  expect(res.status()).toBe(200);
-  expect(res.headers()['content-type'] ?? '').toMatch(/text\/calendar/);
-  const body = await res.text();
-  expect(body).toContain('BEGIN:VCALENDAR');
-  expect(body).toMatch(/RRULE:FREQ=WEEKLY;BYDAY=/);
-});
-
-test('visitors outside Spain see the next stream in their own time', async ({ browser }) => {
-  const context = await browser.newContext({ timezoneId: 'America/Mexico_City' });
-  const page = await context.newPage();
-  await page.goto('./');
-  // During a stream the strip shows the live state instead
-  if (await page.locator('.strip[data-live]').count()) return context.close();
-  await expect(page.locator('.strip__local')).toBeVisible();
-  await expect(page.locator('.strip__local')).toContainText('En tu hora (Mexico City)');
-  await context.close();
-});
-
-test('no horizontal scroll on mobile', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 780 });
-  await page.goto('./');
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-});
-
-test('header muestra la marca Serg4Cano', async ({ page }) => {
-  await page.goto('./');
-  const brand = page.locator('.nav__brand');
-  await expect(brand).toHaveText('Serg4Cano');
-  await expect(brand).not.toHaveText('S4C');
-  await expect(brand.locator('span')).toHaveText('4');
-  await expect(brand).toHaveAttribute('href', '#top');
-  await expect(brand).toHaveAttribute('aria-label', 'Serg4Cano, volver arriba');
-});
-
-test('la marca cabe en una línea en móvil sin solaparse con el menú', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 780 });
-  await page.goto('./');
-  const brand = await page.locator('.nav__brand').boundingBox();
-  const header = await page.locator('.nav__inner').boundingBox();
-  const menu = await page.locator('nav[aria-label="Secciones"]').boundingBox();
-  // 3.75rem header: two lines of the 1.375rem brand would not fit
-  expect(brand.height).toBeLessThanOrEqual(header.height);
-  expect(brand.x + brand.width).toBeLessThanOrEqual(menu.x);
-  expect(menu.width).toBeGreaterThan(0);
-});
-
-test('no accessibility violations (WCAG A/AA)', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./');
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-  expect(results.violations.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
-});
-
-test('all internal assets resolve', async ({ page, request }) => {
-  await page.goto('./');
-  const urls = await page.evaluate(() =>
-    [...document.querySelectorAll('img[src], link[href], script[src]')]
-      .map((el) => el.src || el.href)
-      .filter((u) => u.startsWith(location.origin)),
-  );
-  for (const url of urls) expect((await request.get(url)).status(), url).toBe(200);
-});
-
-test('política de privacidad de Stream Autopilot', async ({ page }) => {
+test('/privacidad/ responde (Stream Autopilot)', async ({ page }) => {
   await page.goto('./privacidad/');
   await expect(page).toHaveTitle(/Política de privacidad/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Política de privacidad/);
@@ -166,3 +177,66 @@ test('política de privacidad de Stream Autopilot', async ({ page }) => {
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
+
+test('/directos.ics responde con el calendario semanal', async ({ page, request }) => {
+  await page.goto('./');
+  const link = page.getByRole('link', { name: 'Añadir al calendario' });
+  await expect(link).toHaveAttribute('href', '/directos.ics');
+  await expect(link).toHaveAttribute('download', 'serg4cano-directos.ics');
+  const res = await request.get(await link.getAttribute('href'));
+  expect(res.status()).toBe(200);
+  expect(res.headers()['content-type'] ?? '').toMatch(/text\/calendar/);
+  const body = await res.text();
+  expect(body).toContain('BEGIN:VCALENDAR');
+  expect(body).toMatch(/RRULE:FREQ=WEEKLY;BYDAY=/);
+});
+
+test('sin errores de consola', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() !== 'error') return;
+    // A missing YouTube thumbnail is outside our control; our own files are not.
+    const source = msg.location().url ?? '';
+    if (source && !source.startsWith(new URL(page.url()).origin)) return;
+    errors.push(`console: ${msg.text()} ${source}`);
+  });
+  page.on('requestfailed', (req) => {
+    // Lazy images still loading when we navigate away are aborted, not broken
+    if (req.url().startsWith('http://localhost') && !/ERR_ABORTED/.test(req.failure()?.errorText ?? '')) {
+      errors.push(`requestfailed: ${req.url()}`);
+    }
+  });
+  await page.goto('./');
+  await visitWholePage(page);
+  await page.locator('.vistas button[data-view="pc"]').click();
+  await page.locator('#punto-cpu').click();
+  await page.goto('./?live=1');
+  expect(errors).toEqual([]);
+});
+
+test('todos los recursos internos responden', async ({ page, request }) => {
+  await page.goto('./');
+  await visitWholePage(page);
+  const urls = await page.evaluate(() =>
+    [...document.querySelectorAll('img[src], img[data-src], link[href], script[src]')]
+      .map((el) => (el.dataset.src ? new URL(el.dataset.src, location.href).href : el.src || el.href))
+      .filter((u) => u.startsWith(location.origin)),
+  );
+  const srcset = await page.locator('img[srcset]').evaluateAll((imgs) =>
+    imgs.flatMap((img) => img.srcset.split(',').map((part) => new URL(part.trim().split(' ')[0], location.href).href)),
+  );
+  for (const url of new Set([...urls, ...srcset])) expect((await request.get(url)).status(), url).toBe(200);
+});
+
+for (const width of [1280, 390]) {
+  test(`sin infracciones de accesibilidad WCAG A/AA a ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./');
+    await visitWholePage(page);
+    await expect(page.locator('#setup .visor .punto')).not.toHaveCount(0);
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+}

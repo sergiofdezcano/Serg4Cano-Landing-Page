@@ -3,7 +3,7 @@
 import { mkdir } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 
-const url = process.argv[2] ?? 'http://localhost:4321/Serg4Cano-Landing-Page/';
+const url = process.argv[2] ?? 'http://localhost:4321/';
 const out = process.argv[3] ?? '.impeccable/review';
 await mkdir(out, { recursive: true });
 

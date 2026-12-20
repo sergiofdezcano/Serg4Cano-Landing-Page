@@ -15,6 +15,7 @@ const files = {
   'videos.json': s.videosSchema,
   'tweet-cache.json': s.tweetCacheSchema,
   'steam-offers.json': s.steamOffersSchema,
+  'clips.json': s.clipsSchema,
 };
 
 describe('data files', () => {
@@ -38,6 +39,45 @@ describe('data files', () => {
 
   it('rejects a deal without a URL', () => {
     expect(s.dealsSchema.safeParse([{ brand: 'X', discount: '10%', description: 'd' }]).success).toBe(false);
+  });
+
+  const clip = {
+    id: 'ztu012Q68qQ',
+    title: 'Un clip',
+    url: 'https://www.youtube.com/shorts/ztu012Q68qQ',
+    image: 'img/clips/ztu012Q68qQ.jpg',
+  };
+  const clipOk = (list) => s.clipsSchema.safeParse(list).success;
+
+  it('accepts a valid clip', () => {
+    expect(clipOk([clip])).toBe(true);
+    expect(clipOk([{ ...clip, image: 'img/clips/ztu012Q68qQ.webp' }])).toBe(true);
+  });
+
+  it('rejects a clip with an empty or blank title', () => {
+    expect(clipOk([{ ...clip, title: '' }])).toBe(false);
+    expect(clipOk([{ ...clip, title: '   ' }])).toBe(false);
+  });
+
+  it('rejects a clip whose url is not a Short with a valid id', () => {
+    expect(clipOk([{ ...clip, url: 'https://www.youtube.com/watch?v=ztu012Q68qQ' }])).toBe(false);
+    expect(clipOk([{ ...clip, url: 'https://www.youtube.com/shorts/' }])).toBe(false);
+    expect(clipOk([{ ...clip, url: 'https://www.youtube.com/shorts/abc' }])).toBe(false);
+    expect(clipOk([{ ...clip, url: 'https://www.youtube.com/shorts/R3FM4PqVBag' }])).toBe(false);
+  });
+
+  it('rejects a clip whose image does not match its id', () => {
+    expect(clipOk([{ ...clip, image: 'img/clips/R3FM4PqVBag.jpg' }])).toBe(false);
+    expect(clipOk([{ ...clip, image: 'img/ztu012Q68qQ.jpg' }])).toBe(false);
+    expect(clipOk([{ ...clip, image: 'img/clips/ztu012Q68qQ.png' }])).toBe(false);
+  });
+
+  it('rejects duplicated clip ids', () => {
+    expect(clipOk([clip, { ...clip, title: 'Otro' }])).toBe(false);
+  });
+
+  it('rejects an empty clip list', () => {
+    expect(clipOk([])).toBe(false);
   });
 
   const offer = {
