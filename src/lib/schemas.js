@@ -10,14 +10,22 @@ export const profileSchema = z.object({
   bio: z.string().min(1),
   email: z.string().email(),
   youtubeChannelId: z.string().regex(/^UC[\w-]{22}$/),
-  schedule: z.object({
-    days: z.array(z.number().int().min(0).max(6)).min(1),
-    label: z.string(),
-    time: z.string().regex(/^\d{2}:\d{2}$/),
-    timezone: z.string(),
-    timezoneLabel: z.string(),
-    durationMinutes: z.number().int().positive(),
-  }),
+  schedule: z
+    .object({
+      days: z.array(z.number().int().min(0).max(6)).min(1),
+      label: z.string(),
+      time: z.string().regex(/^\d{2}:\d{2}$/),
+      timezone: z.string(),
+      timezoneLabel: z.string(),
+      durationMinutes: z.number().int().positive(),
+      // Holidays: no streams from `from` until `until`, the day they come back.
+      pause: z.object({ from: z.iso.date(), until: z.iso.date() }).optional(),
+    })
+    .refine((s) => !s.pause || s.pause.from < s.pause.until, { path: ['pause'], message: 'from must be before until' })
+    .refine((s) => !s.pause || s.days.includes(new Date(s.pause.until).getUTCDay()), {
+      path: ['pause', 'until'],
+      message: 'until must be a stream day',
+    }),
   socials: z.array(z.object({ id: socialId, label: z.string(), handle: z.string(), url })).min(1),
   streamPlatforms: z.array(socialId),
 });

@@ -9,7 +9,8 @@
     "time": "20:00",
     "timezone": "Europe/Madrid",
     "timezoneLabel": "CET/CEST",
-    "durationMinutes": 180
+    "durationMinutes": 180,
+    "pause": { "from": "2026-12-22", "until": "2027-01-15" }
   },
   "socials": [
     { "id": "youtube", "label": "YouTube", "handle": "@Serg4Cano", "url": "https://www.youtube.com/@Serg4Cano" },

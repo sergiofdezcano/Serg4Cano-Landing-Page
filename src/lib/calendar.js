@@ -30,13 +30,14 @@ const VTIMEZONE = {
 const escape = (text) => text.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 
 /**
- * @param {{ days: number[], time: string, timezone: string, durationMinutes: number }} schedule
+ * @param {{ days: number[], time: string, timezone: string, durationMinutes: number, pause?: { from: string, until: string } }} schedule
  * @param {{ name: string, url: string, platforms: string[] }} info
  */
 export function scheduleCalendar(schedule, { name, url, platforms }) {
   // 2026-01-04 is a Sunday: day N of the week falls on 2026-01-(4+N).
   const firstDay = Math.min(...schedule.days);
-  const date = `202601${String(4 + firstDay).padStart(2, '0')}`;
+  // With a pause, the series starts the day the streams come back.
+  const date = schedule.pause?.until.replaceAll('-', '') ?? `202601${String(4 + firstDay).padStart(2, '0')}`;
   const time = schedule.time.replace(':', '') + '00';
   const days = [...schedule.days].sort().map((d) => BYDAY[d]).join(',');
 

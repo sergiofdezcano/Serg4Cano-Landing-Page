@@ -61,7 +61,7 @@ test('redes y directos simultáneos salen de profile.json', async ({ page }) => 
 
 test('el horario muestra el próximo directo o el estado en directo con ?live=1', async ({ page }) => {
   await page.goto('./');
-  await expect(page.locator('.time')).toHaveText(/^((Hoy|Mañana|El (lunes|miércoles|viernes)) 20:00 CES?T|En directo)$/);
+  await expect(page.locator('.time')).toHaveText(/^((Hoy|Mañana|El (lunes|miércoles|viernes)|Vuelvo el \d+ de [a-z]+) 20:00 CES?T|En directo)$/);
   await page.goto('./?live=1');
   await expect(page.locator('.time')).toHaveText('En directo');
 });
@@ -74,6 +74,12 @@ for (const [label, instant, expected] of [
   ['lunes 22:59 CET: sigue en directo', '2026-11-09T21:59:00Z', 'En directo'],
   ['lunes 23:01 CET: el miércoles', '2026-11-09T22:01:00Z', 'El miércoles 20:00 CET'],
   ['martes 20:01 CET: mañana', '2026-11-10T19:01:00Z', 'Mañana 20:00 CET'],
+  ['vacaciones, día anterior: sin cambios', '2026-12-21T17:00:00Z', 'Hoy 20:00 CET'],
+  ['vacaciones, lunes 20:01: no dice en directo', '2026-12-28T19:01:00Z', 'Vuelvo el 15 de enero 20:00 CET'],
+  ['vacaciones, la víspera de volver', '2027-01-14T22:59:00Z', 'Vuelvo el 15 de enero 20:00 CET'],
+  ['día de la vuelta: hoy', '2027-01-15T10:00:00Z', 'Hoy 20:00 CET'],
+  ['día de la vuelta, 20:01: en directo', '2027-01-15T19:01:00Z', 'En directo'],
+  ['tras la vuelta: el lunes', '2027-01-16T10:00:00Z', 'El lunes 20:00 CET'],
   ['lunes tras el cambio de hora, 19:30 CEST: hoy', '2026-03-30T17:30:00Z', 'Hoy 20:00 CEST'],
   ['lunes tras el cambio de hora, 20:01 CEST: en directo', '2026-03-30T18:01:00Z', 'En directo'],
   ['lunes tras el cambio de hora, 23:01 CEST: el miércoles', '2026-03-30T21:01:00Z', 'El miércoles 20:00 CEST'],
@@ -85,6 +91,7 @@ for (const [label, instant, expected] of [
     await page.clock.setFixedTime(new Date(instant));
     await page.goto('./');
     await expect(page.locator('.time')).toHaveText(expected);
+    await expect(page.locator('#pause')).toBeVisible({ visible: expected.startsWith('Vuelvo') });
     await expect(page.locator('#twitch')).toHaveText('Ver en Twitch');
     await context.close();
   });

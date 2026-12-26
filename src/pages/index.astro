@@ -17,6 +17,11 @@ const scheduleText = `${daysText[0].toUpperCase()}${daysText.slice(1)} a las ${t
 const scheduleDays = Object.fromEntries(days.map((d: number) => [d, dayNames[d]]));
 const startMinutes = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 const { durationMinutes } = profile.schedule;
+// Vacaciones: entre from y until la portada anuncia la vuelta y no el horario semanal.
+const pause = profile.schedule.pause && {
+  ...profile.schedule.pause,
+  text: `Vuelvo el ${new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(profile.schedule.pause.until))}`,
+};
 
 const title = 'Serg4Cano · Directos, vídeos y setup';
 const description = `Directos los ${daysText} a las ${time} (hora de Madrid), el último vídeo, los mejores clips y Mi Setup de Serg4Cano.`;
@@ -173,7 +178,7 @@ h1{font-weight:875;white-space:nowrap;text-wrap:nowrap}h1 b{color:white;font-wei
 </section>
 <section id="horario" aria-label="Horario de directos">
 <div class="row"><h2 class="time"><span id="next">Directos</span> <time>{time}</time> <small>Madrid</small></h2><a class="ts-button" id="twitch" href={twitchUrl}><img src={asset('img/redes/twitch.svg')} alt=""><span>Ver en Twitch</span></a></div>
-<div class="row other"><p>{scheduleText} <span id="zone">(Madrid)</span></p><a class="link" href={asset('directos.ics')} download="serg4cano-directos.ics">Añadir al calendario</a>
+<div class="row other"><p><span id="pause" hidden>De vacaciones hasta entonces. </span>{scheduleText} <span id="zone">(Madrid)</span></p><a class="link" href={asset('directos.ics')} download="serg4cano-directos.ics">Añadir al calendario</a>
 <div class="simulcast"><span>También en directo en</span>
 {simulcast.map((s) => <a aria-label={`Directo en ${s.name}`} href={s.url}><img src={asset(`img/redes/${s.id}.svg`)} alt=""></a>)}
 </div></div>
@@ -248,7 +253,7 @@ h1{font-weight:875;white-space:nowrap;text-wrap:nowrap}h1 b{color:white;font-wei
 </div><a class="volver-puesto" href="#explorar">Volver al visor</a></section>
 <section id="contacto"><h2>Colaboraciones</h2><a class="mail" href={`mailto:${profile.email}`}>{profile.email}</a></section>
 </main><footer class="row"><a href="#inicio">Volver arriba</a></footer>
-<script is:inline define:vars={{ scheduleDays, startMinutes, durationMinutes }}>
+<script is:inline define:vars={{ scheduleDays, startMinutes, durationMinutes, pause: pause ?? null }}>
 const $=s=>document.querySelector(s);
 $('footer').prepend($('.networks').cloneNode(true));
 const madrid=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hourCycle:'h23'});
@@ -262,11 +267,14 @@ function schedule(now=new Date()){
  const today=date.getUTCDay(), minutes=hour*60+minute;
  // En horario de directo: día de directo, de la hora de inicio a inicio + duración (hora de Madrid),
  // incluido el tramo pasada la medianoche si el bloque del día anterior la cruza.
- const live=(days[today]&&minutes>=startMinutes&&minutes<startMinutes+durationMinutes)
-  ||(days[(today+6)%7]&&minutes+1440<startMinutes+durationMinutes);
+ // Las fechas ISO se comparan como texto.
+ const iso=date.toISOString().slice(0,10), away=pause&&iso>=pause.from&&iso<pause.until;
+ $('#pause').hidden=!away;
+ const live=!away&&((days[today]&&minutes>=startMinutes&&minutes<startMinutes+durationMinutes)
+  ||(days[(today+6)%7]&&minutes+1440<startMinutes+durationMinutes));
  let n=Number(minutes>=startMinutes);
  while(!days[(today+n)%7])n++;
- date.setUTCDate(date.getUTCDate()+n);
+ if(away)date.setTime(Date.parse(pause.until+'T12:00Z'));else date.setUTCDate(date.getUTCDate()+n);
  const zone=d=>madrid.formatToParts(d).find(p=>p.type==='hour').value==='14'?'CEST':'CET';
  $('#zone').textContent=zone(new Date(Date.UTC(year,month-1,day,12)));
  if(live||new URLSearchParams(location.search).get('live')==='1'){
@@ -274,7 +282,7 @@ function schedule(now=new Date()){
  }
  if(!$('#next'))$('.time').innerHTML=timeHTML;
  $('.time small').textContent=$('#zone').textContent=zone(date);
- $('#next').textContent=n===0?'Hoy':n===1?'Mañana':'El '+days[date.getUTCDay()];
+ $('#next').textContent=away?pause.text:n===0?'Hoy':n===1?'Mañana':'El '+days[date.getUTCDay()];
 }
 schedule();setInterval(schedule,60000);
 </script></body></html>

@@ -15,6 +15,12 @@ describe('scheduleCalendar', () => {
     expect(ics).toContain('TZID:Europe/Madrid\r\n');
   });
 
+  it('starts on the comeback day when there is a pause', () => {
+    const paused = scheduleCalendar({ ...schedule, pause: { from: '2026-12-22', until: '2027-01-15' } }, info);
+    expect(paused).toContain('DTSTART;TZID=Europe/Madrid:20270115T200000\r\n');
+    expect(paused).toContain('RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR\r\n');
+  });
+
   it('is a single well-formed calendar with CRLF line endings', () => {
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
