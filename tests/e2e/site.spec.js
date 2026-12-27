@@ -18,12 +18,12 @@ async function visitWholePage(page) {
 
 test('se ven todas las secciones de la v3', async ({ page }) => {
   await page.goto('./');
-  await expect(page).toHaveTitle('Serg4Cano · Directos, vídeos y setup');
+  await expect(page).toHaveTitle('Directos, vídeos y setup de Serg4Cano');
   for (const id of sections) await expect(page.locator(id).first()).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Serg4Cano');
   await expect(page.locator('#setup .visor .punto')).not.toHaveCount(0);
-  await expect(page.locator('#setup .inventory article')).toHaveCount(7);
-  // The footer gets a copy of the social links
+  await expect(page.locator('#setup .inventory details')).toHaveCount(7);
+  await expect(page.locator('.inventory a[id^="item-"]')).toHaveCount(30);
   await expect(page.locator('footer .networks a')).toHaveCount(6);
 });
 
@@ -54,7 +54,8 @@ test('redes y directos simultáneos salen de profile.json', async ({ page }) => 
     await expect(links.nth(i)).toHaveAttribute('href', href);
   }
   await expect(page.locator('#twitch')).toHaveAttribute('href', url('twitch'));
-  await expect(page.locator('#horario .other p')).toContainText('Lunes, miércoles y viernes a las 20:00');
+  await expect(page.locator('#horario .other p')).toContainText('Lunes, miércoles y viernes');
+  expect((await page.locator('#horario').innerText()).match(/20:00/g)).toHaveLength(1);
   await expect(page.locator('.simulcast a')).toHaveCount(3);
   await expect(page.locator('.simulcast a').first()).toHaveAttribute('href', `${url('youtube')}/live`);
 });
@@ -113,7 +114,8 @@ test('el último vídeo y los clips salen de los datos', async ({ page }) => {
   const clips = readData('clips.json');
   await page.goto('./');
   await expect(page.locator('#video .screen')).toHaveAttribute('href', latest.url);
-  await expect(page.locator('#video .feature a')).toHaveAttribute('href', latest.url);
+  await expect(page.locator('#video a')).toHaveCount(1);
+  await expect(page.locator('#video a h2')).toBeVisible();
   await expect(page.locator('#video .screen img')).toHaveAttribute(
     'src',
     `https://i.ytimg.com/vi/${latest.id}/maxresdefault.jpg`,
@@ -128,10 +130,39 @@ test('el último vídeo y los clips salen de los datos', async ({ page }) => {
   }
 });
 
+for (const width of [360, 412, 1440]) {
+  test(`carga estable con red lenta a ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const client = await page.context().newCDPSession(page);
+    await client.send('Network.enable');
+    await client.send('Network.emulateNetworkConditions', {
+      offline: false, latency: 180, downloadThroughput: 200000, uploadThroughput: 75000,
+    });
+    await page.addInitScript(() => {
+      window.shifts = [];
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+          if (!entry.hadRecentInput) window.shifts.push(entry.value);
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto('./');
+    const cls = await page.evaluate(async () => {
+      await document.fonts.ready;
+      await document.querySelector('.bill img').decode();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return window.shifts.reduce((sum, shift) => sum + shift, 0);
+    });
+    console.log(`CLS ${width}: ${cls}`);
+    expect(cls).toBeLessThan(0.02);
+  });
+}
+
 for (const width of [320, 390]) {
   test(`sin scroll horizontal a ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('./');
+    await page.evaluate(() => document.querySelectorAll('.inventory details').forEach((d) => { d.open = true; }));
     await visitWholePage(page);
     await expect(page.locator('#setup .visor .punto')).not.toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -143,7 +174,7 @@ for (const [label, viewport] of [
   ['escritorio', { width: 1280, height: 900 }],
   ['móvil', { width: 390, height: 844 }],
 ]) {
-  test(`el visor abre una burbuja y «Ver ficha» lleva a la ficha (${label})`, async ({ page }) => {
+  test(`visor, enlace directo y fila completa (${label})`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('./');
     const pin = page.locator('#punto-central');
@@ -153,12 +184,17 @@ for (const [label, viewport] of [
     await expect(bubble).toBeVisible();
     await expect(pin).toHaveAttribute('aria-expanded', 'true');
     await expect(bubble.locator('strong')).toHaveText(/KTC H27T6/);
-    await bubble.getByRole('link', { name: 'Ver ficha' }).click();
-    await expect(page).toHaveURL(/#item-principal$/);
+    await page.keyboard.press('Escape');
     await expect(bubble).toBeHidden();
+    await expect(pin).toBeFocused();
+    await page.goto('./#item-principal');
     const item = page.locator('#item-principal');
     await expect(item).toBeVisible();
-    await expect(item).toHaveClass(/destino/);
+    await expect(item).toBeFocused();
+    await item.click({ position: { x: 2, y: 2 } });
+    await expect(bubble).toBeVisible();
+    await expect(pin).toHaveAttribute('aria-expanded', 'true');
+    await bubble.getByRole('button', { name: 'Cerrar detalle' }).click();
     await expect(item).toBeFocused();
   });
 }
@@ -169,6 +205,12 @@ test('la vista «Dentro del PC» carga la imagen y sus marcadores', async ({ pag
   await expect(page.locator('.visor')).toHaveAttribute('data-view', 'pc');
   await expect(page.locator('img[data-layer="pc"]')).toBeVisible();
   await expect(page.locator('#punto-cpu')).toBeVisible();
+  await expect(page).toHaveURL(/#setup-pc$/);
+  await page.reload();
+  await expect(page.locator('#punto-cpu')).toBeVisible();
+  await page.locator('.vistas button[data-view="puesto"]').click();
+  await expect(page).toHaveURL(/#setup$/);
+  await expect(page.locator('#punto-central')).toBeVisible();
 });
 
 test('/privacidad/ responde (Stream Autopilot)', async ({ page }) => {
@@ -241,9 +283,28 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('./');
+    await page.evaluate(() => document.querySelectorAll('.inventory details').forEach((d) => { d.open = true; }));
     await visitWholePage(page);
     await expect(page.locator('#setup .visor .punto')).not.toHaveCount(0);
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 }
+
+test('las filas de Mi Setup: las que tienen punto lo abren y las demás son texto', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => document.querySelectorAll('.inventory details').forEach((d) => { d.open = true; }));
+  const bubble = page.locator('#setup .detalle');
+  await page.locator('#item-procesador').click();
+  await expect(page.locator('.visor')).toHaveAttribute('data-view', 'pc');
+  await expect(bubble.locator('strong')).toHaveText(/Ryzen 9 9900X/);
+  await page.keyboard.press('Escape');
+  const plain = page.locator('.inventory a:not([href])');
+  await expect(plain).toHaveCount(7);
+  await expect(plain.first().locator('span')).toHaveCSS('text-decoration-line', 'none');
+  await expect(page.locator('#item-principal span')).toHaveCSS('text-decoration-line', 'underline');
+  const url = page.url();
+  await page.locator('#item-silla').click();
+  await expect(bubble).toBeHidden();
+  expect(page.url()).toBe(url);
+});
