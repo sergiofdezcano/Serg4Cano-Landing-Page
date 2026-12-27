@@ -1,23 +1,18 @@
 ---
-// Portada v3 (prototipo aprobado en tasks/web-rework-design/prototipo-v3).
-// El diseño se porta tal cual; solo cambian los datos, que salen de src/data.
 import { profile, social, videos, clips } from '../lib/data.js';
 import { cleanTitle } from '../lib/youtube.js';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const site = Astro.site ? new URL(base, Astro.site).href : base;
 const asset = (path: string) => `${base}${path}`;
-
-// Horario: mismos textos que la v3 ("Lunes, miércoles y viernes a las 20:00").
+const font = asset('fonts/inter-latin-wght-normal.woff2');
 const dayNames = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-const { days, time } = profile.schedule;
+const { days, time, durationMinutes } = profile.schedule;
 const dayList = days.map((d: number) => dayNames[d]);
 const daysText = dayList.length > 1 ? `${dayList.slice(0, -1).join(', ')} y ${dayList.at(-1)}` : dayList[0];
-const scheduleText = `${daysText[0].toUpperCase()}${daysText.slice(1)} a las ${time}`;
+const scheduleText = daysText[0].toUpperCase() + daysText.slice(1);
 const scheduleDays = Object.fromEntries(days.map((d: number) => [d, dayNames[d]]));
 const startMinutes = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-const { durationMinutes } = profile.schedule;
-// Vacaciones: entre from y until la portada anuncia la vuelta y no el horario semanal.
 const pause = profile.schedule.pause && {
   ...profile.schedule.pause,
   text: `Vuelvo el ${new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(profile.schedule.pause.until))}`,
@@ -25,8 +20,6 @@ const pause = profile.schedule.pause && {
 
 const title = 'Serg4Cano · Directos, vídeos y setup';
 const description = `Directos los ${daysText} a las ${time} (hora de Madrid), el último vídeo, los mejores clips y Mi Setup de Serg4Cano.`;
-
-// Redes: mismo orden y nombres que la v3 (Instagram no tiene icono en la v3).
 const networkLabel: Record<string, string> = { x: 'X (Twitter)' };
 const networks = ['twitch', 'youtube', 'kick', 'tiktok', 'discord', 'x']
   .map((id) => social(id))
@@ -40,8 +33,6 @@ const simulcast = ['youtube', 'kick', 'tiktok']
   .map((s) => ({ id: s.id, name: s.label, url: liveUrl[s.id]?.(s.url) ?? s.url }));
 const twitchUrl = social('twitch')?.url;
 const discordUrl = social('discord')?.url;
-
-// Último vídeo: el primero del feed (npm run fetch). Si viene vacío, el de la v3.
 const fallbackVideo = {
   id: 'R9jcThj1hZU',
   title: 'Lo que Battlefield 6 no puso en las notas del parche',
@@ -50,12 +41,56 @@ const fallbackVideo = {
 const latest = videos.videos[0] ?? fallbackVideo;
 const latestTitle = cleanTitle(latest.title);
 const latestThumb = `https://i.ytimg.com/vi/${latest.id}/maxresdefault.jpg`;
-
 const setupWidths = [480, 640, 800, 960, 1120, 1440, 1672];
 const setupSrc = (w: number) => asset(`img/setup/mi-setup-6b-${w}.webp?v=frontal`);
 const setupSrcset = setupWidths.map((w) => `${setupSrc(w)} ${w}w`).join(', ');
+const equipment = {
+  PC: [
+    ['procesador', 'Procesador', 'AMD Ryzen 9 9900X (12 núcleos)'],
+    ['grafica', 'Tarjeta gráfica', 'Gigabyte GeForce RTX 5070 Ti SFF'],
+    ['placa', 'Placa base', 'Gigabyte B650E AORUS ELITE X AX ICE'],
+    ['ram', 'RAM', 'Corsair Vengeance RGB DDR5, 32 GB (2×16) a 6000 MT/s CL30'],
+    ['almacenamiento', 'Almacenamiento', 'Samsung 990 PRO 2 TB, Samsung 870 QVO 1 TB y Patriot Viper M.2 RGB'],
+    ['refrigeracion', 'Refrigeración', 'Arctic Liquid Freezer III Pro 360'],
+    ['ventiladores', 'Ventiladores', 'Lian Li UNI FAN AL'],
+    ['fuente', 'Fuente', 'ASUS Prime 850W 80+ Gold'],
+    ['caja', 'Caja', 'Lian Li O11 Dynamic'],
+  ],
+  Monitores: [
+    ['principal', 'Principal', 'KTC H27T6, 27" 1440p a 209 Hz'],
+    ['secundario', 'Secundario', 'Lenovo G27qe-20, 1440p'],
+    ['tercero', 'Tercero', 'BenQ GW2470'],
+    ['prompter', 'Teleprompter', 'Elgato Prompter'],
+  ],
+  Periféricos: [
+    ['raton', 'Ratón', 'Logitech G Pro X Superlight 2 DEX'],
+    ['teclado', 'Teclado', 'Keychron V6, switches K Pro Brown'],
+    ['auriculares', 'Auriculares', 'HyperX Cloud II Wireless'],
+    ['control', 'Control', 'Stream Deck XL, Stream Deck + y Stream Deck Pedal'],
+  ],
+  Audio: [
+    ['microfono', 'Micrófono', 'Fifine K688 con brazo articulado'],
+    ['interfaz', 'Interfaz', 'Elgato XLR Dock MK.2 (Wave Link)'],
+  ],
+  'Cámara, captura y luz': [
+    ['camara', 'Cámara', 'Canon EOS M50 con objetivo EF-M 15-45 mm'],
+    ['conexion', 'Conexión de la cámara', 'Elgato Cam Link 4K'],
+    ['capturadora', 'Capturadora', 'Elgato 4K Pro'],
+    ['luz-principal', 'Luz principal', 'Neewer GL1C'],
+    ['luz', 'Luz de relleno', 'Elgato Key Light'],
+  ],
+  Escritorio: [
+    ['silla', 'Silla', 'Secretlab TITAN Evo XL, SoftWeave Plus Charcoal Blue'],
+    ['mesa', 'Mesa', 'Estructura eléctrica Maidesite EL2 Plus Art con tablero IKEA de 200×60 cm'],
+  ],
+  'Más cosas': [
+    ['servidor', 'Servidor en casa', 'Dell OptiPlex 3000 (Intel Core i5-12500, 64 GB de RAM) con Proxmox'],
+    ['impresora', 'Impresora 3D', 'Bambu Lab P2S'],
+    ['consola', 'Consola', 'PlayStation 5 (modelo estándar)'],
+    ['portatil', 'Portátil', 'Steam Deck OLED de 1 TB'],
+  ],
+};
 ---
-
 <!doctype html>
 <html lang="es">
 <head>
@@ -73,191 +108,125 @@ const setupSrcset = setupWidths.map((w) => `${setupSrc(w)} ${w}w`).join(', ');
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@serg4Cano">
 <link rel="preconnect" href="https://i.ytimg.com">
-<link rel="stylesheet" href={asset('fonts/font.css')}>
+<link rel="preload" href={font} as="font" type="font/woff2" crossorigin="anonymous">
+<style is:inline set:html={`@font-face{font-family:Inter;src:url('${font}') format('woff2');font-weight:100 900;font-display:optional}`}></style>
 <link rel="icon" href={asset('favicon.ico')} type="image/x-icon">
 <style is:inline>
-*{box-sizing:border-box;min-width:0}body,h1,h2,h3,p,dl,dd,figure{margin:0}
-:root{--ink:#04060c;--blue:#0083ff;--pad:4vw;--space:clamp(68px,8vw,160px)}
-body{font:500 clamp(17px,1.42vw,28px)/1.44 Inter,sans-serif;background:var(--ink);color:white;letter-spacing:-.025em}
-a,button{display:inline-flex;align-items:center;min-height:44px;min-width:44px;justify-content:center;text-decoration:none;color:inherit;font:inherit;cursor:pointer}button{background:none;border:0;padding:0}a:hover,button:hover,.link{text-decoration:underline;text-underline-offset:.2em}a:focus-visible,button:focus-visible{outline:3px solid currentColor;outline-offset:4px}img{display:block;width:100%}h1,h2,h3{letter-spacing:-.065em;font-weight:790;line-height:1;text-wrap:balance}h2{font-size:clamp(42px,6.6vw,144px)}h3{font-size:clamp(28px,3vw,64px)}
-.blue{background:var(--blue);color:var(--ink)}.white{background:white;color:var(--ink)}.row{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}.links,nav{display:flex;gap:0 1.6em;flex-wrap:wrap;font-size:clamp(16px,1.15vw,24px);letter-spacing:normal;font-weight:620}
-h1{font-weight:875;white-space:nowrap;text-wrap:nowrap}h1 b{color:white;font-weight:inherit;display:inline-block}
-#horario{padding:3.4vw var(--pad) 2.4vw}.time{font-size:clamp(32px,4.35vw,100px);font-weight:690;letter-spacing:-.06em}.time span{color:var(--blue)}.time small{font-size:.46em;letter-spacing:-.035em}.ts-button{padding:.8em 1.4em;background:var(--blue);color:var(--ink);font-weight:700;letter-spacing:-.025em;border-radius:.45em;min-height:52px;gap:.65em}.ts-button:hover{background:white;text-decoration:none}.ts-button:before{content:'';border-block:.36em solid transparent;border-left:.58em solid currentColor}.other{margin-top:1em;color:#ffffffcb;font-size:clamp(16px,1.25vw,28px)}
-.split{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2vw;padding:var(--space) var(--pad);align-items:center}.split>:first-child{grid-column:span 2}.split>:last-child{grid-column:span 4}
-#video{padding-top:4vw}.feature{display:block}.feature h2{color:var(--blue);font-size:clamp(24px,2.4vw,48px);letter-spacing:-.045em;margin-bottom:.6em}.feature p{font-size:clamp(30px,3.55vw,84px);font-weight:670;letter-spacing:-.055em;line-height:1.04;margin-bottom:.75em}.screen{background:var(--blue);overflow:hidden}.screen img{filter:grayscale(1) contrast(1.13);mix-blend-mode:luminosity}.screen:hover img,.screen:focus-visible img{filter:saturate(.55);mix-blend-mode:normal;transform:scale(1.025)}
-#clips{padding:0 var(--pad) var(--space)}
-.reel{margin-top:3vw;display:grid;grid-template-columns:1.45fr 1fr;gap:1.4vw 5vw}
-.reel a{display:grid;grid-template-columns:7vw auto;gap:2vw;justify-content:start;font-size:1.95vw;font-weight:650;line-height:1.13;letter-spacing:-.04em;text-wrap:pretty}
-.reel a:first-child{grid-row:span 3;grid-template-columns:23vw auto;font-size:3.4vw;line-height:1.04;letter-spacing:-.055em}
-.reel img{aspect-ratio:9/16;object-fit:cover;filter:saturate(.64)}.reel a:hover img{transform:translateY(-5px)}
-#sobre-mi p{font-size:clamp(25px,3vw,66px);letter-spacing:-.05em;line-height:1.16;font-weight:580;max-width:31ch;text-align:justify;hyphens:auto;-webkit-hyphens:auto}#sobre-mi h2{font-size:clamp(27px,3vw,65px);align-self:start}#sobre-mi strong{color:var(--blue);font-weight:inherit}
-#sobre-mi{padding-bottom:3vw}
-#setup{padding:var(--space) var(--pad)}#setup h2{font-size:10vw}.filters{display:flex;flex-wrap:wrap;gap:.35em 1.2em;margin:2.4em 0;font-size:clamp(16px,1.3vw,24px)}.filters button[aria-pressed=true]{background:var(--ink);color:white;padding:0 1em;border-radius:2em;text-decoration:none}.filters button{font-weight:650}
-.inventory{display:grid;grid-template-columns:1.2fr 1fr;gap:4vw 6vw}.inventory article[hidden]{display:none}.inventory article:only-child,.inventory.filtered article{grid-column:1/-1}.inventory article:first-child{grid-row:span 2}.inventory article:last-child{grid-column:1/-1}.inventory dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.35em 2vw;margin-top:1.6em}.inventory dt{font-size:max(15px,.8em);color:#04060caa;margin-bottom:.23em}.inventory dd{line-height:1.22;font-weight:640;letter-spacing:-.035em;text-wrap:pretty}.big,.long{grid-column:1/-1}.big dd{font-size:clamp(26px,2.8vw,68px);letter-spacing:-.05em;line-height:1.07}.inventory h3{color:var(--ink)}.monitor{background:var(--blue);padding:1.6em;align-self:start}.monitor dt{color:var(--ink)}.monitor .big dd{font-size:clamp(24px,2.35vw,60px)}.monitor dl{margin-top:1em}.desk dl{max-width:55em}.desk h3{font-size:clamp(34px,4vw,90px)}
-#contacto{padding:var(--space) var(--pad) 4vw}#contacto h2{font-size:clamp(25px,2.6vw,68px);letter-spacing:-.04em}.mail{font-size:7.8vw;font-weight:670;letter-spacing:-.07em;color:var(--blue);line-height:1.3}footer{padding:1em var(--pad) 3vw}
-@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}img,.ts-button{transition:filter .25s,transform .28s,background .2s,color .2s}h1 b{animation:settle .55s cubic-bezier(.15,.8,.25,1)}@keyframes settle{from{transform:translateY(-.22em);color:var(--ink)}}.filtered article{animation:swap .24s ease-out}@keyframes swap{from{opacity:.45;transform:translateY(9px)}}}
-@media(max-width:850px){:root{--pad:5vw}#horario{padding:32px var(--pad) 22px}.time{font-size:8.1vw}.ts-button{width:100%}.other{gap:0;margin-top:1.2em}.other p{width:100%}.split{display:flex;flex-direction:column;align-items:stretch;gap:24px}#video{padding-top:25px}#clips .row{gap:8px}.inventory{display:block}.inventory article+article:not([hidden]){margin-top:52px}.inventory.filtered article{margin-top:0!important}.inventory dl{gap:1.25em 5vw}.inventory dd{overflow-wrap:anywhere}#setup h2{font-size:15vw}.mail{font-size:8vw;margin-block:12px}}
-@media(max-width:370px){nav{font-size:14px}.inventory dl{grid-template-columns:1fr}}
-
-.monitor{background:white;padding:0;margin-inline:0}.monitor .big dd{color:var(--blue)}
-@media(min-width:601px) and (max-width:850px){
- .time{font-size:6vw}
- #horario .ts-button{width:auto}
+* { box-sizing:border-box; min-width:0 }
+:root { --ink:#04060c; --blue:#0083ff; --pad:max(5vw,(100vw - 1280px)/2); --space:clamp(48px,6vw,92px) }
+body,h1,h2,p,figure { margin:0 }
+body { font:400 1rem/1.5 Inter,Arial,sans-serif; background:var(--ink); color:white }
+section,footer { padding-inline:var(--pad) }
+h2 { font-size:clamp(1.75rem,3vw,2.625rem); line-height:1.15; font-weight:680; letter-spacing:-.03em }
+a,button,summary { color:inherit; font:inherit; cursor:pointer; text-decoration:none; text-underline-offset:.2em }
+button { padding:0; border:0; background:none }
+a:hover,.link { text-decoration:underline }
+:focus-visible { outline:3px solid currentColor; outline-offset:3px }
+img { display:block; width:100%; height:auto }
+[hidden] { display:none !important }
+.row,.bill { display:flex; align-items:center; justify-content:space-between }
+.row { flex-wrap:wrap }
+.mast { background:var(--blue); color:var(--ink); padding-top:clamp(8px,1.6vw,24px) }
+nav,.networks,.simulcast,.links { display:flex; align-items:center }
+nav { gap:2em; font-weight:650; font-size:1.0625rem }
+nav a,.networks a,.simulcast a,#twitch,.links a,.other a,footer a,.mail { display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:44px }
+.networks { gap:.4vw }
+.networks img,#twitch img { width:23px; aspect-ratio:1 }
+.networks a,.simulcast a { border-radius:50% }
+.mast .networks a:hover { background:white }
+footer img,.simulcast img { filter:invert(1) }
+footer .networks a:hover,.simulcast a:hover { background:#ffffff26 }
+.bill h1 { font-size:min(10vw,144px); line-height:1; font-weight:835; letter-spacing:-.038em; margin-left:-.04em }
+h1 b { color:white; font-weight:inherit }
+.bill img { width:34%; aspect-ratio:1; margin-right:3%; flex:none }
+#horario { display:grid; grid-template-columns:1fr auto; align-items:center; padding-block:clamp(28px,3vw,48px); gap:8px 24px }
+.time { font-size:clamp(1.625rem,3.2vw,3rem) }
+#next,.mail { color:var(--blue) }
+.time small { font-size:.55em; letter-spacing:0; font-weight:500 }
+.time span:last-child { white-space:nowrap }
+.other { display:flex; align-items:center; flex-wrap:wrap; gap:0 1.5em; color:#d5d8df }
+#twitch { width:100%; padding:.85em 2em; background:var(--blue); color:var(--ink); font-weight:700; border-radius:6px; gap:.65em; font-size:1.125rem }
+#twitch:hover { background:white; text-decoration:none }
+#twitch:focus-visible { outline-color:white }
+.simulcast { justify-content:center; font-size:.9375rem; gap:.5em; color:#d5d8df }
+.simulcast img { width:19px; aspect-ratio:1 }
+.screen,.reel { display:grid; grid-template-columns:1.2fr 1fr; gap:min(4vw,60px); align-items:center }
+.screen img { aspect-ratio:16/9; object-fit:cover }
+.screen h2 { font-size:clamp(1.35rem,2.5vw,2.25rem); text-wrap:pretty; margin-bottom:.65em }
+.screen:hover { text-decoration:none }
+.screen:hover .link,#sobre-mi a { text-decoration-color:var(--blue); text-decoration-thickness:2px }
+#clips,#sobre-mi,#setup { padding-block:var(--space) }
+.links { gap:1.4em }
+.reel { margin-top:16px; row-gap:0; align-items:stretch }
+.reel a { display:grid; grid-template-columns:clamp(58px,5vw,76px) 1fr; align-items:center; gap:clamp(16px,2vw,32px); font-size:clamp(1.0625rem,1.45vw,1.3125rem); font-weight:520; line-height:1.35; text-wrap:pretty; padding-block:10px }
+.reel a:first-child { grid-row:span 3; grid-template-columns:min(17vw,260px) 1fr; font-size:clamp(1.375rem,2.2vw,2rem); letter-spacing:-.02em; font-weight:630; line-height:1.2 }
+.reel img { aspect-ratio:9/16; object-fit:cover }
+.white { background:white; color:var(--ink) }
+#sobre-mi { display:grid; grid-template-columns:1fr 2fr; gap:20px; padding-bottom:0 }
+#sobre-mi p { max-width:60ch; font-size:clamp(1.125rem,1.5vw,1.375rem); text-align:justify; hyphens:auto; -webkit-hyphens:auto }
+#sobre-mi p+p { margin-top:1em }
+#contacto { padding-top:clamp(32px,4vw,64px) }
+#contacto h2 { font-size:1.125rem; letter-spacing:0; font-weight:500 }
+.mail { font-size:clamp(1.375rem,3vw,2.75rem); letter-spacing:-.025em; font-weight:550; overflow-wrap:anywhere }
+footer { padding-block:28px }
+@media (max-width:800px) {
+  .screen,.reel,#sobre-mi { grid-template-columns:1fr }
+  .screen { gap:16px }
+  .reel a:first-child { grid-template-columns:min(36vw,192px) 1fr; margin-bottom:8px }
+  .reel { margin-top:10px }
+  .other { font-size:.9375rem }
+  .simulcast { gap:0 }
 }
-.feature{grid-column:span 3!important}.screen{grid-column:span 3!important}
-.feature h2{color:white;font-size:clamp(26px,3vw,72px);line-height:1.09;letter-spacing:-.035em;max-width:16em}
-.feature a{color:var(--blue)}.picker{display:none}
-@media(max-width:850px){
-
- .reel{display:flex;flex-direction:column;gap:20px}
- .reel a{grid-template-columns:min(18vw,92px) 1fr;gap:5vw;font-size:clamp(20px,4.7vw,32px)}
- .reel a:first-child{grid-template-columns:min(38vw,216px) 1fr;font-size:clamp(24px,6.7vw,48px);margin-bottom:8px}
- .reel img{aspect-ratio:9/16}
- #setup{padding-top:36px}.inventory .desk dl{grid-template-columns:1fr}
- .feature h2{font-size:clamp(21px,6.55vw,42px);margin-bottom:.2em}
- #video{gap:12px}.filters{display:none}
- .picker{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:2;background:white;padding:10px 0;margin:18px 0 24px;font-size:16px}
- select{flex:1;background:var(--ink);color:white;border:0;border-radius:6px;min-height:48px;font:inherit;padding:0 10px}
- .inventory{overflow-anchor:none}
+@media (max-width:700px) {
+  nav,.networks { width:100%; justify-content:space-between; gap:0 }
+  nav { padding-inline:10px; font-size:1rem }
+  .bill { margin-top:4vw }
+  .bill h1 { font-size:16vw; line-height:.98 }
+  .bill span { display:block }
+  .bill img { width:51%; margin-right:-4vw }
+  #horario { grid-template-columns:1fr; gap:4px }
+  .time { font-size:clamp(1.5rem,6.8vw,2rem) }
+  #next { display:block }
+  .other { display:block; margin-bottom:6px }
+  .simulcast { flex-wrap:wrap; font-size:clamp(.875rem,3.8vw,1rem) }
+  #clips .row { column-gap:16px }
+  .links { font-size:.9375rem }
+  .mail { font-size:min(6.6vw,2rem) }
+  footer { justify-content:center }
 }
-.mast{padding:clamp(16px,2vw,40px) var(--pad) 0}
-.mast nav{display:flex;gap:0;justify-self:auto;background:var(--ink);color:white;border-radius:3em;padding:5px;font-weight:650;letter-spacing:-.03em}
-.mast nav a{gap:.55em;padding:0 1.22em;min-height:max(44px,2.85em);border-radius:3em}
-.mast nav svg{width:1.22em;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round}
-.mast nav a:is(:hover,:focus-visible){color:var(--ink);background:white;text-decoration:none;outline-offset:1px}
-.networks,.simulcast{display:flex;align-items:center;gap:clamp(0px,.45vw,12px)}
-.networks img,.simulcast img,#twitch img{width:clamp(21px,1.65vw,34px);height:auto;aspect-ratio:1}
-.networks a,.simulcast a{width:max(44px,3.2vw);height:max(44px,3.2vw);border-radius:50%}
-.mast .networks a:hover{background:white}footer img,.simulcast img{filter:invert(1)}footer .networks a:hover,.simulcast a:hover{background:var(--blue)}
-.bill{display:flex;align-items:center;justify-content:space-between;margin-top:1.8vw}
-.bill h1{font-size:11.85vw;line-height:1;letter-spacing:-.044em;margin:0 0 0 -.045em}
-.bill img{width:26vw;margin-right:1vw}.motto:empty{display:none}.motto{margin-top:1em}
-#twitch:before{content:none}.simulcast{font-size:clamp(15px,1.1vw,22px);gap:0}.simulcast span{margin-right:.5em}.simulcast img{width:clamp(19px,1.36vw,30px)}
-
-.scene{position:relative;max-width:1180px;margin:3vw auto 0}
-.scene button{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%}
-.scene button:before{content:'+';display:grid;place-items:center;width:34px;height:34px;font:600 24px/1 Inter,sans-serif;background:var(--ink);color:white;border-radius:50%;box-shadow:0 0 0 3px white,0 0 0 5px var(--blue)}
-.scene button:is(:hover,:focus-visible,[aria-pressed=true]):before{background:var(--blue);color:var(--ink)}
-.scene button:is(:hover,:focus-visible):after{content:attr(aria-label);position:absolute;bottom:100%;white-space:nowrap;background:var(--ink);color:white;font-size:16px;padding:.4em .8em;border-radius:6px;pointer-events:none}
-.scene button:first-of-type:after{right:0}.scene button:nth-of-type(4):after{left:0}
-.filters{justify-content:center;position:sticky;top:0;z-index:2;background:white;padding:12px 0;gap:.4em;margin:2vw 0 3vw}.filters button,.filters button[aria-pressed=true]{padding:0 .8em}
-.inventory{scroll-margin-top:135px}.inventory h3{scroll-margin-top:135px}
-@media(max-width:850px){.filters{display:none}.mast>.row{gap:12px}.mast nav a{padding:0 .85em}.networks{gap:0}.bill{margin-top:3vw}.bill h1{font-size:11.5vw}.simulcast{justify-content:center;width:100%}.other{margin-top:10px}.other p{margin-bottom:4px}.scene{margin-top:32px}.scene button:before{width:25px;height:25px;font-size:20px;box-shadow:0 0 0 2px white,0 0 0 3px var(--blue)}.scene button:is(:hover,:focus-visible):after{display:none}.inventory,.inventory h3{scroll-margin-top:84px}}
-@media(max-width:700px){.mast>.row{justify-content:center}.mast nav{width:100%;justify-content:space-evenly}.mast nav a{padding:0 .45em;gap:.35em}.mast .networks{width:100%;justify-content:space-evenly}.bill h1{font-size:19.5vw;line-height:.93}.bill span{display:block;text-align:left}.bill img{width:43vw;margin:0 -4vw 0 0}.bill{margin-top:5vw}.time{font-size:8vw}#horario .ts-button{width:100%}.other .link{margin:auto}.other p{text-align:center}.other{font-size:clamp(14px,4vw,16px)}#horario>.row:first-child{justify-content:center}.scene button{width:44px;height:44px}.scene button:before{width:22px;height:22px;font-size:18px}footer .networks{width:100%;justify-content:space-between}}
-@media(max-width:700px){.mast .bill h1{font-size:18vw}.bill img{flex:none}}
-@media(max-width:360px){.simulcast{font-size:14px}}
-.scene-map{position:relative;counter-reset:zona}.scene-key{display:none}
-@media(max-width:850px){
- .scene button{counter-increment:zona}
- .scene button:before{content:counter(zona);font-size:15px;font-weight:750}
- .scene button:nth-of-type(2){top:28%}
- .scene button:nth-of-type(4){top:48%}
- .scene button:nth-of-type(6){left:70%}
- .scene-key{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 8px;padding:0;margin:20px 0 0;list-style:none;font-size:15px;line-height:1.2}
- .scene-key{counter-reset:clave}
- .scene-key li{display:flex;align-items:center;gap:8px;counter-increment:clave}
- .scene-key li:before{content:counter(clave);display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--ink);color:white;font-weight:750}
-}
-@media(min-width:600px) and (max-width:850px){.scene-key{grid-template-columns:repeat(3,1fr)}}
 </style>
 <link rel="stylesheet" href={asset('img/setup/visor.css')}>
 <script is:inline defer src={asset('img/setup/puntos.js')}></script>
-<script is:inline defer src={asset('vendor/animejs/lib/anime.min.js')}></script>
 <script is:inline defer src={asset('img/setup/visor.js')}></script>
 </head>
 <body><main>
-<section class="mast blue" id="inicio">
-<div class="row"><nav aria-label="Secciones">
-<a href="#video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M10 9v6l5-3z"/></svg>Vídeo</a>
-<a href="#clips"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M2 7v10M22 7v10M11 10l3 2-3 2z"/></svg>Clips</a>
-<a href="#setup"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M7 21h10"/></svg>Mi Setup</a>
-</nav><div class="networks" role="group" aria-label="Redes de Sergio">
-{networks.map((n) => <a aria-label={n.name} href={n.url}><img src={asset(`img/redes/${n.id}.svg`)} alt=""></a>)}
-</div></div>
-<div class="bill"><div><h1 aria-label="Serg4Cano"><span>Serg<b>4</b></span><span>Cano</span></h1><p class="motto"></p></div><img src={asset('img/portada.webp')} alt="" fetchpriority="high"></div>
+<section class="mast" id="inicio">
+  <div class="row">
+    <nav aria-label="Secciones"><a href="#video">Vídeo</a><a href="#clips">Clips</a><a href="#setup">Mi Setup</a></nav>
+    <div class="networks" role="group" aria-label="Redes de Sergio">
+      {networks.map((n) => <a aria-label={n.name} href={n.url}><img src={asset(`img/redes/${n.id}.svg`)} alt=""></a>)}
+    </div>
+  </div>
+  <div class="bill"><h1 aria-label="Serg4Cano"><span>Serg<b>4</b></span><span>Cano</span></h1><img src={asset('img/portada.webp')} width="900" height="900" alt="" fetchpriority="high"></div>
 </section>
 <section id="horario" aria-label="Horario de directos">
-<div class="row"><h2 class="time"><span id="next">Directos</span> <time>{time}</time> <small>Madrid</small></h2><a class="ts-button" id="twitch" href={twitchUrl}><img src={asset('img/redes/twitch.svg')} alt=""><span>Ver en Twitch</span></a></div>
-<div class="row other"><p><span id="pause" hidden>De vacaciones hasta entonces. </span>{scheduleText} <span id="zone">(Madrid)</span></p><a class="link" href={asset('directos.ics')} download="serg4cano-directos.ics">Añadir al calendario</a>
-<div class="simulcast"><span>También en directo en</span>
-{simulcast.map((s) => <a aria-label={`Directo en ${s.name}`} href={s.url}><img src={asset(`img/redes/${s.id}.svg`)} alt=""></a>)}
-</div></div>
+  <div>
+    <h2 class="time"><span id="next">Directos</span> <span><time>{time}</time> <small>Madrid</small></span></h2>
+    <div class="other">
+      <p><span id="pause" hidden>De vacaciones · </span>{scheduleText}<span id="weekly-time" hidden> a las {time}</span></p>
+      <a class="link" href={asset('directos.ics')} download="serg4cano-directos.ics">Añadir al calendario</a>
+    </div>
+  </div>
+  <div>
+    <a id="twitch" href={twitchUrl}><img src={asset('img/redes/twitch.svg')} alt="">Ver en Twitch</a>
+    <div class="simulcast"><span>También en directo en</span>
+      {simulcast.map((s) => <a aria-label={`Directo en ${s.name}`} href={s.url}><img src={asset(`img/redes/${s.id}.svg`)} alt=""></a>)}
+    </div>
+  </div>
 </section>
-<section class="split" id="video"><div class="feature"><h2>{latestTitle}</h2><a class="link" href={latest.url}>Ver el último vídeo en YouTube</a></div>
-<a class="screen" aria-label="Ver el último vídeo en YouTube" href={latest.url}><img src={latestThumb} alt="" width="1280" height="720" style="height:auto"></a></section>
-<section id="clips"><div class="row"><h2>Mejores clips</h2><div class="links"><a href={`${social('youtube')?.url}/shorts`}>Más en Shorts</a><a href={social('tiktok')?.url}>TikTok</a></div></div>
-<div class="reel">
-{clips.map((c) => <a href={c.url}><img src={asset(c.image)} alt="">{c.title}</a>)}
-</div></section>
-<section class="white split" id="sobre-mi"><h2>Sobre mí</h2>
-<div data-variante="A">
-<p>Soy Sergio, español y vivo en Dinamarca. Mi saga favorita es Battlefield: llevo jugándola desde el 4 y me sigue tirando la nostalgia cada vez que comparo entregas. Aun así, me gusta casi cualquier juego, y lo que no cae en el PC acaba en la PS5 o en la Steam Deck. Cuando apago, estoy en el gimnasio o trasteando con el servidor de casa y la impresora 3D.</p>
-<p>¿Te has quedado con alguna pregunta, vas detrás de leaks y filtraciones o buscas gente con la que jugar? <a class="link" href={discordUrl}>Únete al Discord.</a></p>
-</div></section>
-<section class="white" id="setup"><div class="row"><h2>Mi Setup</h2><p>El equipo que uso para jugar y emitir.</p></div>
-<div class="vistas" id="explorar" role="group" aria-label="Vistas de Mi Setup"><button data-view="puesto" aria-pressed="true">Mi Setup</button><button data-view="pc" aria-pressed="false">Dentro del PC</button></div>
-<figure class="visor" aria-label="Explora Mi Setup">
-<div class="plano">
-<img data-layer="puesto" loading="lazy" src={setupSrc(960)}
- srcset={setupSrcset}
- sizes="(max-width:850px) 90vw, (max-width:1195px) 92vw, 1100px"
- width="1672" height="941" alt="Mi Setup: BenQ sobre el KTC y Lenovo vertical. A la izquierda, auriculares, luz de relleno y cámara tras el Prompter. A la derecha, micrófono, luz principal y PS5.">
-<img hidden data-layer="pc" data-src={asset('img/setup/pc.webp')} width="1330" height="1182" alt="Lian Li O11 Dynamic blanca con refrigeración líquida, gráfica horizontal y ventiladores iluminados en azul.">
-<svg class="trazos" aria-hidden="true"></svg><div class="marcas"></div>
-</div>
-<aside hidden class="detalle" id="detalle-setup" aria-label="Dispositivo seleccionado"><small></small><strong></strong><a>Ver ficha</a><button aria-label="Cerrar detalle">×</button></aside>
-<figcaption><span data-layer="puesto">Toca un número para explorar Mi Setup.</span><span hidden data-layer="pc">Vista ilustrada del PC. La fuente (8) está detrás de la placa.</span></figcaption>
-<div class="claves" role="group" aria-label="Leyenda de Mi Setup y del PC"></div>
-</figure>
-<div class="filters" role="group" aria-label="Filtrar el equipo en uso"></div>
-<label class="picker">Ver <select id="category" aria-label="Categoría de Mi Setup"></select></label>
-<div class="inventory" aria-live="polite">
-<article><h3>PC</h3><dl>
-<div id="item-procesador" class="big"><dt>Procesador</dt><dd>AMD Ryzen 9 9900X (12 núcleos)</dd></div>
-<div id="item-grafica" class="big"><dt>Tarjeta gráfica</dt><dd>Gigabyte GeForce RTX 5070 Ti SFF</dd></div>
-<div id="item-placa"><dt>Placa base</dt><dd>Gigabyte B650E AORUS ELITE X AX ICE</dd></div>
-<div id="item-ram"><dt>RAM</dt><dd>Corsair Vengeance RGB DDR5, 32 GB (2×16) a 6000 MT/s CL30</dd></div>
-<div id="item-almacenamiento" class="long"><dt>Almacenamiento</dt><dd>Samsung 990 PRO 2 TB, Samsung 870 QVO 1 TB y Patriot Viper M.2 RGB</dd></div>
-<div id="item-refrigeracion"><dt>Refrigeración</dt><dd>Arctic Liquid Freezer III Pro 360</dd></div>
-<div id="item-ventiladores"><dt>Ventiladores</dt><dd>Lian Li UNI FAN AL</dd></div>
-<div id="item-fuente"><dt>Fuente</dt><dd>ASUS Prime 850W 80+ Gold</dd></div>
-<div id="item-caja"><dt>Caja</dt><dd>Lian Li O11 Dynamic</dd></div>
-</dl></article>
-<article class="monitor"><h3>Monitores</h3><dl>
-<div id="item-principal" class="big"><dt>Principal</dt><dd>KTC H27T6, 27" 1440p a 209 Hz</dd></div>
-<div id="item-secundario"><dt>Secundario</dt><dd>Lenovo G27qe-20, 1440p</dd></div>
-<div id="item-tercero"><dt>Tercero</dt><dd>BenQ GW2470</dd></div>
-<div id="item-prompter"><dt>Teleprompter</dt><dd>Elgato Prompter</dd></div></dl></article>
-<article><h3>Periféricos</h3><dl>
-<div id="item-raton"><dt>Ratón</dt><dd>Logitech G Pro X Superlight 2 DEX</dd></div>
-<div id="item-teclado"><dt>Teclado</dt><dd>Keychron V6, switches K Pro Brown</dd></div>
-<div id="item-auriculares"><dt>Auriculares</dt><dd>HyperX Cloud II Wireless</dd></div>
-<div id="item-control"><dt>Control</dt><dd>Stream Deck XL, Stream Deck + y Stream Deck Pedal</dd></div></dl></article>
-<article><h3>Audio</h3><dl>
-<div id="item-microfono" class="big"><dt>Micrófono</dt><dd>Fifine K688 con brazo articulado</dd></div>
-<div id="item-interfaz" class="long"><dt>Interfaz</dt><dd>Elgato XLR Dock MK.2 (Wave Link)</dd></div></dl></article>
-<article><h3>Cámara, captura y luz</h3><dl>
-<div id="item-camara"><dt>Cámara</dt><dd>Canon EOS M50 con objetivo EF-M 15-45 mm</dd></div>
-<div id="item-conexion"><dt>Conexión de la cámara</dt><dd>Elgato Cam Link 4K</dd></div>
-<div id="item-capturadora"><dt>Capturadora</dt><dd>Elgato 4K Pro</dd></div>
-<div id="item-luz-principal"><dt>Luz principal</dt><dd>Neewer GL1C</dd></div>
-<div id="item-luz"><dt>Luz de relleno</dt><dd>Elgato Key Light</dd></div></dl></article>
-<article class="desk"><h3>Escritorio</h3><dl>
-<div id="item-silla"><dt>Silla</dt><dd>Secretlab TITAN Evo XL, SoftWeave Plus Charcoal Blue</dd></div>
-<div id="item-mesa"><dt>Mesa</dt><dd>Estructura eléctrica Maidesite EL2 Plus Art con tablero IKEA de 200×60 cm</dd></div></dl></article>
-<article class="extras"><h3>Más cosas</h3><dl>
-<div id="item-servidor"><dt>Servidor en casa</dt><dd>Dell OptiPlex 3000 (Intel Core i5-12500, 64 GB de RAM) con Proxmox</dd></div>
-<div id="item-impresora"><dt>Impresora 3D</dt><dd>Bambu Lab P2S</dd></div>
-<div id="item-consola"><dt>Consola</dt><dd>PlayStation 5 (modelo estándar)</dd></div>
-<div id="item-portatil"><dt>Portátil</dt><dd>Steam Deck OLED de 1 TB</dd></div></dl></article>
-</div><a class="volver-puesto" href="#explorar">Volver al visor</a></section>
-<section id="contacto"><h2>Colaboraciones</h2><a class="mail" href={`mailto:${profile.email}`}>{profile.email}</a></section>
-</main><footer class="row"><a href="#inicio">Volver arriba</a></footer>
 <script is:inline define:vars={{ scheduleDays, startMinutes, durationMinutes, pause: pause ?? null }}>
 const $=s=>document.querySelector(s);
-$('footer').prepend($('.networks').cloneNode(true));
 const madrid=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hourCycle:'h23'});
-// El estado "En directo" sustituye el texto de .time; se guarda para restaurarlo al acabar el bloque.
 const timeHTML=$('.time').innerHTML;
 function schedule(now=new Date()){
  const {year,month,day,hour,minute}=Object.fromEntries(madrid.formatToParts(now).map(p=>[p.type,Number(p.value)]));
@@ -265,24 +234,77 @@ function schedule(now=new Date()){
  const date=new Date(Date.UTC(year,month-1,day,12));
  const days=scheduleDays;
  const today=date.getUTCDay(), minutes=hour*60+minute;
- // En horario de directo: día de directo, de la hora de inicio a inicio + duración (hora de Madrid),
- // incluido el tramo pasada la medianoche si el bloque del día anterior la cruza.
- // Las fechas ISO se comparan como texto.
  const iso=date.toISOString().slice(0,10), away=pause&&iso>=pause.from&&iso<pause.until;
- $('#pause').hidden=!away;
  const live=!away&&((days[today]&&minutes>=startMinutes&&minutes<startMinutes+durationMinutes)
   ||(days[(today+6)%7]&&minutes+1440<startMinutes+durationMinutes));
+ const streaming=live||new URLSearchParams(location.search).get('live')==='1';
+ $('#pause').hidden=!away||streaming;
+ $('#weekly-time').hidden=!streaming;
+ if(streaming){$('.time').textContent='En directo';return}
  let n=Number(minutes>=startMinutes);
  while(!days[(today+n)%7])n++;
  if(away)date.setTime(Date.parse(pause.until+'T12:00Z'));else date.setUTCDate(date.getUTCDate()+n);
- const zone=d=>madrid.formatToParts(d).find(p=>p.type==='hour').value==='14'?'CEST':'CET';
- $('#zone').textContent=zone(new Date(Date.UTC(year,month-1,day,12)));
- if(live||new URLSearchParams(location.search).get('live')==='1'){
-  $('.time').textContent='En directo';$('#twitch span').textContent='Ver en Twitch';return;
- }
  if(!$('#next'))$('.time').innerHTML=timeHTML;
- $('.time small').textContent=$('#zone').textContent=zone(date);
+ $('.time small').textContent=madrid.formatToParts(date).find(p=>p.type==='hour').value==='14'?'CEST':'CET';
  $('#next').textContent=away?pause.text:n===0?'Hoy':n===1?'Mañana':'El '+days[date.getUTCDay()];
 }
 schedule();setInterval(schedule,60000);
-</script></body></html>
+</script>
+<section id="video">
+  <a class="screen" href={latest.url}>
+    <img src={latestThumb} alt="" width="1280" height="720">
+    <div><h2>{latestTitle}</h2><span class="link">Último vídeo en YouTube</span></div>
+  </a>
+</section>
+<section id="clips">
+  <div class="row"><h2>Mejores clips</h2><div class="links"><a href={`${social('youtube')?.url}/shorts`}>Más en Shorts</a><a href={social('tiktok')?.url}>TikTok</a></div></div>
+  <div class="reel">
+    {clips.map((c) => <a href={c.url}><img src={asset(c.image)} alt="">{c.title}</a>)}
+  </div>
+</section>
+<section class="white" id="sobre-mi"><h2>Sobre mí</h2>
+<div>
+<p>Soy Sergio, español y vivo en Dinamarca. Mi saga favorita es Battlefield: llevo jugándola desde el 4 y me sigue tirando la nostalgia cada vez que comparo entregas. Aun así, me gusta casi cualquier juego, y lo que no cae en el PC acaba en la PS5 o en la Steam Deck. Cuando apago, estoy en el gimnasio o trasteando con el servidor de casa y la impresora 3D.</p>
+<p>¿Te has quedado con alguna pregunta, vas detrás de leaks y filtraciones o buscas gente con la que jugar? <a class="link" href={discordUrl}>Únete al Discord.</a></p>
+</div></section>
+<section class="white" id="setup">
+  <div>
+    <div class="row"><h2>Mi Setup</h2>
+      <div class="vistas" id="explorar" role="group" aria-label="Vistas de Mi Setup">
+        <button hidden data-view="puesto">Escritorio</button>
+        <button data-view="pc">Dentro del PC</button>
+      </div>
+    </div>
+    <figure class="visor" aria-label="Explora Mi Setup">
+      <div class="plano">
+        <img data-layer="puesto" loading="lazy" src={setupSrc(960)} srcset={setupSrcset} sizes="(max-width:960px) 90vw, (max-width:1422px) 55vw, 780px"
+          width="1672" height="941" alt="Mi Setup: BenQ sobre el KTC y Lenovo vertical. A la izquierda, auriculares, luz de relleno y cámara tras el Prompter. A la derecha, micrófono, luz principal y PS5.">
+        <img hidden data-layer="pc" data-src={asset('img/setup/pc.webp')} width="1330" height="1182" alt="Lian Li O11 Dynamic blanca con refrigeración líquida, gráfica horizontal y ventiladores iluminados en azul.">
+        <svg class="trazos" aria-hidden="true"></svg><div class="marcas"></div>
+      </div>
+      <aside hidden class="detalle" id="detalle-setup" tabindex="-1" aria-labelledby="tipo modelo">
+        <small id="tipo"></small><strong id="modelo"></strong><a hidden rel="sponsored noopener">Ver producto</a>
+        <button aria-label="Cerrar detalle">×</button>
+      </aside>
+    </figure>
+  </div>
+  <div class="inventory">
+    {Object.entries(equipment).map(([group, items]) => (
+      <details>
+        <summary>{group}</summary>
+        {items.map(([id, type, model]) => (
+          <a id={`item-${id}`} href={`#item-${id}`}><small>{type}</small><span>{model}</span></a>
+        ))}
+      </details>
+    ))}
+  </div>
+</section>
+<section id="contacto"><h2>Colaboraciones</h2><a class="mail" href={`mailto:${profile.email}`}>{profile.email}</a></section>
+</main>
+<footer class="row">
+  <div class="networks" role="group" aria-label="Redes de Sergio">
+    {networks.map((n) => <a aria-label={n.name} href={n.url}><img src={asset(`img/redes/${n.id}.svg`)} alt=""></a>)}
+  </div>
+  <a href="#inicio">Volver arriba</a>
+</footer>
+</body></html>

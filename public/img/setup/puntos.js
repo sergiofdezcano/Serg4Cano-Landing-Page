@@ -12,7 +12,7 @@ const escenasSetup = {
     {id:'tablero',nombre:'Mesa',x:11,y:86,compacto:[11,87],ficha:'mesa'},
     {id:'ps5',nombre:'PlayStation 5',x:88,y:58,compacto:[87,63],ficha:'consola'},
     {id:'pantalla',nombre:'Teleprompter',x:27.5,y:48,compacto:[27,38],ficha:'prompter'},
-    {id:'camara',nombre:'Cámara tras el Prompter',x:21.5,y:38,compacto:[10,38],oculto:true,ficha:'camara'},
+    {id:'camara',nombre:'Cámara tras el Prompter',x:21.5,y:38,compacto:[10,38],ficha:'camara'},
     {id:'luz',nombre:'Luz de relleno',x:16,y:13.4,compacto:[14,13],ficha:'luz'},
     {id:'principal-luz',nombre:'Luz principal',x:84,y:13.4,compacto:[86,13],ficha:'luz-principal'},
     {id:'auriculares',nombre:'Auriculares',x:7,y:63,compacto:[10,63],ficha:'auriculares'}
@@ -25,7 +25,7 @@ const escenasSetup = {
     {id:'ssd',nombre:'Almacenamiento',x:31,y:55,compacto:[22,55],ficha:'almacenamiento',detalle:'Samsung 990 PRO de 2 TB, bajo el disipador M.2'},
     {id:'aio',nombre:'Refrigeración',x:47,y:16,ficha:'refrigeracion'},
     {id:'fan',nombre:'Ventiladores',x:80,y:55,ficha:'ventiladores'},
-    {id:'psu',nombre:'Fuente',x:8,y:73,compacto:[11,78],oculto:true,ficha:'fuente'},
+    {id:'psu',nombre:'Fuente detrás de la placa',x:8,y:73,compacto:[11,78],ficha:'fuente'},
     {id:'case',nombre:'Caja',x:92,y:20,compacto:[88,20],ficha:'caja'}
   ]
 };

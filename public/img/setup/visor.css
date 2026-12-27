@@ -1,50 +1,40 @@
-#sobre-mi p{font-size:clamp(21px,2.1vw,44px);line-height:1.32;max-width:48ch;letter-spacing:-.037em}
-#sobre-mi p+p{margin-top:1em}
-#sobre-mi .link{min-height:44px;font-weight:720;text-decoration-color:var(--blue)}
-#setup dd,#setup dd::first-letter,#setup .detalle strong,#setup .detalle strong::first-letter{text-transform:none}
-#setup .vistas{display:flex;gap:4px;background:var(--ink);border-radius:40px;width:fit-content;padding:5px;margin:2em auto 1em;color:white}
-.vistas button{border-radius:40px;padding:.4em 1.2em;font-size:clamp(16px,1.28vw,28px);font-weight:650}
-.vistas [aria-pressed=true]{color:var(--ink);background:white}
-.visor{margin:auto;max-width:1100px;position:relative;perspective:1600px;isolation:isolate}
-.visor[data-view=pc]{max-width:900px}
-.visor [hidden]{display:none}
-.plano{position:relative;background:var(--ink);transform-origin:center;line-height:0}
-.plano picture,.plano img{display:block;width:100%;height:auto}
-.plano img{transition:none}
-.plano img[data-layer=puesto]{aspect-ratio:1672/941}
-.plano img[data-layer=pc]{aspect-ratio:1330/1182;background:var(--ink)}
-.visor[data-view=puesto] .plano{padding-block:max(0px,100px - 28.14%)}
-@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){.plano{transition:transform .28s ease-out;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}}
-.trazos{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:white;stroke-width:1.6;filter:drop-shadow(0 1px 1px black)}
-.punto{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;font-weight:750;font-size:14px;line-height:1;color:white}
-.punto span,.claves span{display:grid;place-items:center;background:var(--ink);width:26px;height:26px;box-shadow:0 0 0 1.5px white,0 0 0 3px var(--blue);border-radius:50%}
-.punto:is(:hover,:focus-visible,[aria-expanded=true]),.claves button{text-decoration:none}
-.punto:is(:hover,:focus-visible,[aria-expanded=true]) span,.claves button:is(:hover,:focus-visible,[aria-pressed=true]) span{background:var(--blue);color:var(--ink)}
-.punto.trasero span{outline:2px dashed white;outline-offset:3px;box-shadow:none}
-.punto:focus-visible{outline-offset:0}
-.claves{display:none}
-.detalle{position:absolute;z-index:3;left:clamp(0%,calc(var(--left) - var(--w)/2),100% - var(--w));width:var(--w);--w:min(100%,324px);top:calc(var(--top) + 26px);background:white;color:var(--ink);box-shadow:0 5px 35px #04060c55;padding:18px 48px 8px 18px;font-size:16px;line-height:1.25;border-radius:12px}
-.detalle.arriba{top:auto;bottom:calc(100% - var(--top) + 26px)}
-.detalle button{position:absolute;right:4px;top:4px;font-size:26px}
-.detalle small{display:block;font-weight:600;margin-bottom:5px;color:#04060cad}
-.detalle strong{display:block;font-size:20px;letter-spacing:-.04em}
-.detalle a{font-weight:700;text-decoration:underline;text-underline-offset:4px;margin-top:3px}
-.visor figcaption{font-size:15px;text-align:center;margin:14px 0 4px;color:#04060cbb}
-.inventory dl>div{scroll-margin-block:155px;border-radius:3px}
-.inventory dl>div:target,.inventory dl>div.destino{background:#0083ff1c;outline:3px solid var(--blue);outline-offset:6px}
-.inventory dd a{display:flex;justify-content:start;text-decoration:underline;font-size:17px}
-.inventory .extras dl{grid-template-columns:2fr 1fr 1fr 1fr}
-.inventory .extras{grid-column:1/-1}
-.inventory .desk{grid-column:1/-1}
-.volver-puesto{font-size:16px;margin-top:30px;text-decoration:underline;text-underline-offset:4px}
-@media(max-width:850px){
- .visor{z-index:3}.visor figcaption{font-size:14px;text-align:left}
- .claves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;margin:12px 0}
- .claves button{display:flex;gap:6px;text-align:left;justify-content:start;line-height:1.15;font-size:clamp(14px,3.8vw,17px);font-weight:580}
- .claves span{flex:none;background:var(--ink);color:white;box-shadow:none;width:23px;height:23px;font-size:13px;font-weight:750}
- .punto span{width:23px;height:23px;box-shadow:0 0 0 2px white,0 0 0 3px var(--blue)}
- .inventory .extras dl{grid-template-columns:1fr}
- .inventory dl>div{scroll-margin-block:105px}
- .detalle{font-size:15px;padding:12px 44px 4px 14px}.detalle strong{font-size:17px}
+#setup { display:grid; grid-template-columns:1.7fr 1fr; gap:min(4vw,60px); align-items:start }
+#setup .row { gap:4px 16px; margin-bottom:18px }
+.vistas button { min-height:44px; text-decoration:underline 2px var(--blue); text-underline-offset:5px }
+.vistas button:hover { text-decoration-color:currentColor }
+.visor,.plano { position:relative }
+.plano { background:var(--ink) }
+.visor[data-view=pc] { max-width:620px; margin:auto }
+.visor[data-view=puesto] .plano { padding-block:max(0px,100px - 28.14%) }
+.trazos { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; stroke:white; stroke-width:1.3 }
+.punto { position:absolute; transform:translate(-50%,-50%); width:44px; height:44px; border-radius:50%; display:grid; place-items:center }
+.punto::before { content:''; width:13px; height:13px; background:white; border:2px solid var(--ink); border-radius:50% }
+.punto:is(:hover,:focus-visible,[aria-expanded=true])::before { background:var(--blue); border-color:white; width:20px; height:20px }
+.punto:focus-visible { outline:3px solid white; outline-offset:-4px; background:var(--ink) }
+.detalle { position:absolute; --w:min(100%,310px); width:var(--w); left:clamp(0%,calc(var(--left) - var(--w)/2),100% - var(--w)); top:calc(var(--top) + 22px); background:white; border:1px solid var(--ink); padding:12px 46px 12px 14px; line-height:1.35; border-radius:6px }
+.detalle.arriba { top:auto; bottom:calc(100% - var(--top) + 22px) }
+.detalle button { position:absolute; top:0; right:0; width:44px; height:44px; font-size:24px }
+.detalle button:focus-visible { outline-offset:-5px }
+.detalle strong { display:block; font-weight:620 }
+.detalle a { display:inline-flex; align-items:center; min-height:44px; text-decoration:underline }
+.inventory { margin-top:calc(18px + max(44px, min(3.45vw,48.3px))) }
+.inventory details { border-bottom:1px solid #04060c30 }
+.inventory summary { display:flex; align-items:center; justify-content:space-between; min-height:clamp(50px,4.3vw,64px); font-weight:550; font-size:1.125rem }
+summary::-webkit-details-marker { display:none }
+.inventory summary::after { content:'+' / ''; font-size:1.375rem; font-weight:400 }
+.inventory details[open] summary::after { content:'−' / '' }
+.inventory a { display:block; padding:9px 0; scroll-margin-block:24px; overflow-wrap:anywhere; line-height:1.4 }
+.inventory small,.detalle small { display:block; font-size:.875rem; color:#51545c; margin-bottom:2px }
+.inventory summary:hover,.inventory a:target span,.inventory a[rel] span { text-decoration:underline 2px var(--blue); text-underline-offset:4px }
+@media (min-width:961px) and (min-height:760px) {
+  #setup>div:first-child { position:sticky; top:24px }
 }
-@media(min-width:595px) and (max-width:850px){.claves{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:960px) {
+  #setup { grid-template-columns:1fr; gap:14px }
+  .inventory { margin:0 }
+  #setup .row { margin-bottom:12px }
+}
+@media (max-width:500px) {
+  .punto::before { width:11px; height:11px }
+  .detalle { font-size:.9375rem }
+}
