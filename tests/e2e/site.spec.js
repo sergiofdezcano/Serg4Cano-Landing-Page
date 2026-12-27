@@ -18,7 +18,7 @@ async function visitWholePage(page) {
 
 test('se ven todas las secciones de la v3', async ({ page }) => {
   await page.goto('./');
-  await expect(page).toHaveTitle('Serg4Cano · Directos, vídeos y setup');
+  await expect(page).toHaveTitle('Directos, vídeos y setup de Serg4Cano');
   for (const id of sections) await expect(page.locator(id).first()).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Serg4Cano');
   await expect(page.locator('#setup .visor .punto')).not.toHaveCount(0);
@@ -205,6 +205,12 @@ test('la vista «Dentro del PC» carga la imagen y sus marcadores', async ({ pag
   await expect(page.locator('.visor')).toHaveAttribute('data-view', 'pc');
   await expect(page.locator('img[data-layer="pc"]')).toBeVisible();
   await expect(page.locator('#punto-cpu')).toBeVisible();
+  await expect(page).toHaveURL(/#setup-pc$/);
+  await page.reload();
+  await expect(page.locator('#punto-cpu')).toBeVisible();
+  await page.locator('.vistas button[data-view="puesto"]').click();
+  await expect(page).toHaveURL(/#setup$/);
+  await expect(page.locator('#punto-central')).toBeVisible();
 });
 
 test('/privacidad/ responde (Stream Autopilot)', async ({ page }) => {
@@ -295,6 +301,8 @@ test('las filas de Mi Setup: las que tienen punto lo abren y las demás son text
   await page.keyboard.press('Escape');
   const plain = page.locator('.inventory a:not([href])');
   await expect(plain).toHaveCount(7);
+  await expect(plain.first().locator('span')).toHaveCSS('text-decoration-line', 'none');
+  await expect(page.locator('#item-principal span')).toHaveCSS('text-decoration-line', 'underline');
   const url = page.url();
   await page.locator('#item-silla').click();
   await expect(bubble).toBeHidden();

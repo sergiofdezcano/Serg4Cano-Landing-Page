@@ -18,7 +18,7 @@ const pause = profile.schedule.pause && {
   text: `Vuelvo el ${new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(profile.schedule.pause.until))}`,
 };
 
-const title = 'Serg4Cano · Directos, vídeos y setup';
+const title = 'Directos, vídeos y setup de Serg4Cano';
 const description = `Directos los ${daysText} a las ${time} (hora de Madrid), el último vídeo, los mejores clips y Mi Setup de Serg4Cano.`;
 const networkLabel: Record<string, string> = { x: 'X (Twitter)' };
 const networks = ['twitch', 'youtube', 'kick', 'tiktok', 'discord', 'x']
@@ -136,10 +136,12 @@ nav a,.networks a,.simulcast a,#twitch,.links a,.other a,footer a,.mail { displa
 .mast .networks a:hover { background:white }
 footer img,.simulcast img { filter:invert(1) }
 footer .networks a:hover,.simulcast a:hover { background:#ffffff26 }
+.bill { margin-top:clamp(16px,1.4vw,22px) }
 .bill h1 { font-size:min(10vw,144px); line-height:1; font-weight:835; letter-spacing:-.038em; margin-left:-.04em }
 h1 b { color:white; font-weight:inherit }
 .bill img { width:34%; aspect-ratio:1; margin-right:3%; flex:none }
-#horario { display:grid; grid-template-columns:1fr auto; align-items:center; padding-block:clamp(28px,3vw,48px); gap:8px 24px }
+#horario { display:grid; grid-template-columns:1fr auto; align-items:center; padding-block:clamp(24px,2.4vw,36px); gap:8px 24px }
+#pause { color:#d5d8df; margin-bottom:4px }
 .time { font-size:clamp(1.625rem,3.2vw,3rem) }
 #next,.mail { color:var(--blue) }
 .time small { font-size:.55em; letter-spacing:0; font-weight:500 }
@@ -155,12 +157,16 @@ h1 b { color:white; font-weight:inherit }
 .screen h2 { font-size:clamp(1.35rem,2.5vw,2.25rem); text-wrap:pretty; margin-bottom:.65em }
 .screen:hover { text-decoration:none }
 .screen:hover .link,#sobre-mi a { text-decoration-color:var(--blue); text-decoration-thickness:2px }
+.links a,footer>a { text-decoration:underline; text-decoration-color:#ffffff80 }
+.links a:hover,footer>a:hover { text-decoration-color:var(--blue) }
 #clips,#sobre-mi,#setup { padding-block:var(--space) }
 .links { gap:1.4em }
 .reel { margin-top:16px; row-gap:0; align-items:stretch }
 .reel a { display:grid; grid-template-columns:clamp(58px,5vw,76px) 1fr; align-items:center; gap:clamp(16px,2vw,32px); font-size:clamp(1.0625rem,1.45vw,1.3125rem); font-weight:520; line-height:1.35; text-wrap:pretty; padding-block:10px }
 .reel a:first-child { grid-row:span 3; grid-template-columns:min(17vw,260px) 1fr; font-size:clamp(1.375rem,2.2vw,2rem); letter-spacing:-.02em; font-weight:630; line-height:1.2 }
 .reel img { aspect-ratio:9/16; object-fit:cover }
+.reel span { display:flex; align-items:center; justify-content:space-between; gap:.6em }
+.reel span::after { content:''; flex:none; width:.5em; height:.6em; background:var(--blue); clip-path:polygon(0 0,100% 50%,0 100%) }
 .white { background:white; color:var(--ink) }
 #sobre-mi { display:grid; grid-template-columns:1fr 2fr; gap:20px; padding-bottom:0 }
 #sobre-mi p { max-width:60ch; font-size:clamp(1.125rem,1.5vw,1.375rem); text-align:justify; hyphens:auto; -webkit-hyphens:auto }
@@ -181,7 +187,7 @@ footer { padding-block:28px }
   nav,.networks { width:100%; justify-content:space-between; gap:0 }
   nav { padding-inline:10px; font-size:1rem }
   .bill { margin-top:4vw }
-  .bill h1 { font-size:16vw; line-height:.98 }
+  .bill h1 { font-size:15vw; line-height:.98 }
   .bill span { display:block }
   .bill img { width:51%; margin-right:-4vw }
   #horario { grid-template-columns:1fr; gap:4px }
@@ -195,9 +201,9 @@ footer { padding-block:28px }
   footer { justify-content:center }
 }
 </style>
-<link rel="stylesheet" href={`${asset('img/setup/visor.css')}?v=2`}>
-<script is:inline defer src={`${asset('img/setup/puntos.js')}?v=2`}></script>
-<script is:inline defer src={`${asset('img/setup/visor.js')}?v=2`}></script>
+<link rel="stylesheet" href={`${asset('img/setup/visor.css')}?v=3`}>
+<script is:inline defer src={`${asset('img/setup/puntos.js')}?v=3`}></script>
+<script is:inline defer src={`${asset('img/setup/visor.js')}?v=3`}></script>
 </head>
 <body><main>
 <section class="mast" id="inicio">
@@ -211,9 +217,10 @@ footer { padding-block:28px }
 </section>
 <section id="horario" aria-label="Horario de directos">
   <div>
+    <p id="pause" hidden>Estoy de vacaciones.</p>
     <h2 class="time"><span id="next">Directos</span> <span><time>{time}</time> <small>Madrid</small></span></h2>
     <div class="other">
-      <p><span id="pause" hidden>De vacaciones · </span>{scheduleText}<span id="weekly-time" hidden> a las {time}</span></p>
+      <p>{scheduleText}<span id="weekly-time" hidden> a las {time}</span></p>
       <a class="link" href={asset('directos.ics')} download="serg4cano-directos.ics">Añadir al calendario</a>
     </div>
   </div>
@@ -259,7 +266,7 @@ schedule();setInterval(schedule,60000);
 <section id="clips">
   <div class="row"><h2>Mejores clips</h2><div class="links"><a href={`${social('youtube')?.url}/shorts`}>Más en Shorts</a><a href={social('tiktok')?.url}>TikTok</a></div></div>
   <div class="reel">
-    {clips.map((c) => <a href={c.url}><img src={asset(c.image)} alt="">{c.title}</a>)}
+    {clips.map((c) => <a href={c.url}><img src={asset(c.image)} alt=""><span>{c.title}</span></a>)}
   </div>
 </section>
 <section class="white" id="sobre-mi"><h2>Sobre mí</h2>
@@ -269,7 +276,7 @@ schedule();setInterval(schedule,60000);
 </div></section>
 <section class="white" id="setup">
   <div>
-    <div class="row"><h2>Mi Setup</h2>
+    <div class="row" id="setup-pc"><h2>Mi Setup</h2>
       <div class="vistas" id="explorar" role="group" aria-label="Vistas de Mi Setup">
         <button hidden data-view="puesto">Escritorio</button>
         <button data-view="pc">Dentro del PC</button>

@@ -101,9 +101,12 @@
 
   function revealAnchor() {
     close();
+    if (location.hash === '#setup-pc') return view('pc');
+    if (location.hash === '#setup') return view('puesto');
     if (!location.hash.startsWith('#item-')) return;
     const item = document.getElementById(location.hash.slice(1));
     if (!item?.closest('.inventory')) return;
+    if (item.dataset.scene) view(item.dataset.scene);
     item.closest('details').open = true;
     item.focus({ preventScroll:true });
     item.scrollIntoView({ block:'center' });
@@ -123,6 +126,7 @@
       item.tabIndex = -1;
       continue;
     }
+    item.dataset.scene = scene;
     item.onclick = event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -133,6 +137,7 @@
   }
   tabs.forEach(tab => tab.onclick = () => {
     view(tab.dataset.view);
+    history.replaceState(null, '', tab.dataset.view === 'pc' ? '#setup-pc' : '#setup');
     find('.vistas button:not([hidden])').focus({ preventScroll:true });
   });
   find('.detalle button').onclick = () => close(true);
@@ -143,6 +148,6 @@
   });
   window.addEventListener('hashchange', revealAnchor);
   new ResizeObserver(project).observe(stage);
-  view('puesto');
   revealAnchor();
+  if (!visor.dataset.view) view('puesto');
 })();
