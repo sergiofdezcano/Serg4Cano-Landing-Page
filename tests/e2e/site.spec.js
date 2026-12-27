@@ -24,7 +24,6 @@ test('se ven todas las secciones de la v3', async ({ page }) => {
   await expect(page.locator('#setup .visor .punto')).not.toHaveCount(0);
   await expect(page.locator('#setup .inventory details')).toHaveCount(7);
   await expect(page.locator('.inventory a[id^="item-"]')).toHaveCount(30);
-  // The footer gets a copy of the social links
   await expect(page.locator('footer .networks a')).toHaveCount(6);
 });
 
@@ -163,6 +162,7 @@ for (const width of [320, 390]) {
   test(`sin scroll horizontal a ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('./');
+    await page.evaluate(() => document.querySelectorAll('.inventory details').forEach((d) => { d.open = true; }));
     await visitWholePage(page);
     await expect(page.locator('#setup .visor .punto')).not.toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -277,9 +277,26 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('./');
+    await page.evaluate(() => document.querySelectorAll('.inventory details').forEach((d) => { d.open = true; }));
     await visitWholePage(page);
     await expect(page.locator('#setup .visor .punto')).not.toHaveCount(0);
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 }
+
+test('las filas de Mi Setup: las que tienen punto lo abren y las demás son texto', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => document.querySelectorAll('.inventory details').forEach((d) => { d.open = true; }));
+  const bubble = page.locator('#setup .detalle');
+  await page.locator('#item-procesador').click();
+  await expect(page.locator('.visor')).toHaveAttribute('data-view', 'pc');
+  await expect(bubble.locator('strong')).toHaveText(/Ryzen 9 9900X/);
+  await page.keyboard.press('Escape');
+  const plain = page.locator('.inventory a:not([href])');
+  await expect(plain).toHaveCount(7);
+  const url = page.url();
+  await page.locator('#item-silla').click();
+  await expect(bubble).toBeHidden();
+  expect(page.url()).toBe(url);
+});

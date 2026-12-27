@@ -118,7 +118,11 @@
       continue;
     }
     const scene = Object.keys(escenasSetup).find(name => escenasSetup[name].some(p => p.ficha === id));
-    if (!scene) continue;
+    if (!scene) { // no sale en la ilustración: es texto, no un enlace que no lleva a nada
+      item.removeAttribute('href');
+      item.tabIndex = -1;
+      continue;
+    }
     item.onclick = event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();

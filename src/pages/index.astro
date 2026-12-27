@@ -195,9 +195,9 @@ footer { padding-block:28px }
   footer { justify-content:center }
 }
 </style>
-<link rel="stylesheet" href={asset('img/setup/visor.css')}>
-<script is:inline defer src={asset('img/setup/puntos.js')}></script>
-<script is:inline defer src={asset('img/setup/visor.js')}></script>
+<link rel="stylesheet" href={`${asset('img/setup/visor.css')}?v=2`}>
+<script is:inline defer src={`${asset('img/setup/puntos.js')}?v=2`}></script>
+<script is:inline defer src={`${asset('img/setup/visor.js')}?v=2`}></script>
 </head>
 <body><main>
 <section class="mast" id="inicio">
@@ -291,7 +291,7 @@ schedule();setInterval(schedule,60000);
   <div class="inventory">
     {Object.entries(equipment).map(([group, items]) => (
       <details>
-        <summary>{group}</summary>
+        <summary><h3>{group}</h3></summary>
         {items.map(([id, type, model]) => (
           <a id={`item-${id}`} href={`#item-${id}`}><small>{type}</small><span>{model}</span></a>
         ))}
